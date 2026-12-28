@@ -1,6 +1,6 @@
 # Prompt Typing (`prompt-typing`)
 
-GitHub Reposu: `root-008/prompt-typing`  
+GitHub Reposu: `canahmetdemir/prompt-typing`  
 Hedef Domain: `https://prompt-typing.example.com`
 
 ---
