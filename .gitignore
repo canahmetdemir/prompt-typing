@@ -1,0 +1,22 @@
+# Bağımlılıklar
+node_modules/
+
+# Statik derleme çıktıları
+dist/
+build/
+
+# Ortam değişkenleri
+.env
+.env.*
+!.env.example
+
+# Test ve önbellek çıktıları
+coverage/
+.vite/
+.cache/
+
+# Loglar, işletim sistemi ve editör dosyaları
+*.log
+.DS_Store
+._*
+*.swp
