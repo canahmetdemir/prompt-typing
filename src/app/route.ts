@@ -1,5 +1,5 @@
 export type RouteName =
-  | 'home' | 'warmup' | 'task' | 'attempt' | 'history' | 'settings' | 'about' | 'not-found';
+  | 'home' | 'warmup' | 'task' | 'mark' | 'attempt' | 'review' | 'run' | 'history' | 'settings' | 'about' | 'not-found';
 export interface Route { name: RouteName; params: Record<string, string> }
 
 const STATIC: Record<string, RouteName> = {
@@ -9,7 +9,10 @@ const STATIC: Record<string, RouteName> = {
 const WITH_ID = [
   { pattern: /^\/warmup\/([^/]+)$/, name: 'warmup', param: 'taskId' },
   { pattern: /^\/task\/([^/]+)$/, name: 'task', param: 'taskId' },
+  { pattern: /^\/attempt\/([^/]+)\/mark$/, name: 'mark', param: 'id' },
   { pattern: /^\/attempt\/([^/]+)$/, name: 'attempt', param: 'id' },
+  { pattern: /^\/attempt\/([^/]+)\/review$/, name: 'review', param: 'id' },
+  { pattern: /^\/attempt\/([^/]+)\/run$/, name: 'run', param: 'id' },
 ] as const;
 
 function decode(segment: string): string | null {
@@ -32,6 +35,20 @@ export function matchRoute(pathname: string, search: string): Route {
     if (value !== null) return { name, params: { ...params, [param]: value } };
   }
   return { name: 'not-found', params: {} };
+}
+
+const STEPS: Partial<Record<RouteName, 0 | 1 | 2>> = { task: 0, mark: 1, attempt: 2, review: 2, run: 2 };
+
+/** Üstteki adım çubuğunun durumu; tur dışındaki ekranlarda null. */
+export function stepOf(route: Route): { current: 0 | 1 | 2; hrefs: (string | undefined)[] } | null {
+  const current = STEPS[route.name];
+  if (current === undefined) return null;
+  const { id, v } = route.params;
+  // Görev adımının adresi görev kimliğini ister; kabuk onu bilmez.
+  const mark = current === 2 && id !== undefined
+    ? `/attempt/${encodeURIComponent(id)}/mark${v === undefined ? '' : `?v=${encodeURIComponent(v)}`}`
+    : undefined;
+  return { current, hrefs: [undefined, mark] };
 }
 
 /** Aynı anahtar aynı ekran örneği demektir; yalnızca dil değişince ekran yeniden kurulmaz. */

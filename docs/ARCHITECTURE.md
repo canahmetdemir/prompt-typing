@@ -7,7 +7,7 @@ Türlerin tek kaynağı `src/contracts/`, eşiklerin tek kaynağı `src/contract
 ```
 Tarayıcı
  ├─ Isınma:  input → engine → surface → özet
- ├─ Görev:   textarea → domain/compose → sürüm
+ ├─ Görev:   textarea → domain/compose → sürüm → işaretler
  ├─ Depo:    IndexedDB (sonuçlar), localStorage (ayarlar)
  └─ ai ────────────► api.anthropic.com / api.openai.com / generativelanguage.googleapis.com
                       (yalnızca kullanıcı düğmeye basınca, kendi anahtarıyla)
@@ -22,7 +22,7 @@ Sunucumuz hiçbir metni, anahtarı veya sonucu görmez.
 | :--- | :--- | :--- |
 | `contracts` | Türler ve sabitler | yok |
 | `engine` | Isınma: hizalama, oturum, çözümleme. Saf | `contracts` |
-| `domain` | Görev seçimi, rekorlar, yazma akışı ölçümü. Saf | `contracts`, `engine` |
+| `domain` | Görev seçimi, rekorlar, yazma akışı ölçümü, cümleler ve işaretler. Saf | `contracts`, `engine` |
 | `input` | Tarayıcı olaylarını motor olayına çevirme | `contracts` |
 | `surface` | Isınma metnini ve imleci çizme | `contracts` |
 | `storage` | IndexedDB, bellek deposu, ayarlar, dışa/içe aktarma | `contracts`, `engine` |
@@ -30,7 +30,8 @@ Sunucumuz hiçbir metni, anahtarı veya sonucu görmez.
 | `ai` | Sağlayıcı uyarlayıcıları, anahtar kasası, yorum istemi ve ayrıştırma | `contracts` |
 | `i18n` | Dil seçimi ve metin sözlükleri | `contracts` |
 | `ui` | Token'lar ve ortak bileşenler | `contracts`, `i18n` |
-| `features/*` | Ekranlar: `home`, `warmup`, `task`, `attempt`, `history`, `settings`, `about` | `app` ve diğer ekranlar dışında hepsi |
+| `connect` | Yapay zekâ bağlama penceresi ve bağlantı durumu; birden çok ekran kullanır | `contracts`, `i18n`, `ui`, `ai` |
+| `features/*` | Ekranlar: `home`, `warmup`, `task`, `mark`, `attempt`, `review`, `run`, `history`, `settings`, `about` | `app` ve diğer ekranlar dışında hepsi |
 | `app` | Kabuk, yönlendirme, servisler, PWA | hepsi |
 | `scripts/content` | Görev dosyalarını denetleme ve derleme | `contracts`, `engine` |
 
@@ -53,8 +54,11 @@ Modüller birbirini yalnızca `index.ts` üzerinden kullanır. Saf modüllerde `
 - Her değişiklik önceki ve sonraki değerden tek bir `ComposeEvent.edit` olarak çıkarılır. Metin içeriği izleyiciye verilmez.
 - `ComposeTracker` durak konumlarını sonraki düzenlemelere göre kaydırır; üstü silinen durak düşer. `firstKeyMs` alan görünür olduğunda başlar.
 - Taslak, yazma durduktan sonra ve ekrandan ayrılırken `Attempt.draft` olarak saklanır.
-- "Karşılaştır" taslağı `AttemptVersion` yapar. "Düzelt" son sürümün metniyle yeni taslak açar; ölçümler sürüm başına sıfırdan başlar.
+- "Bitirdim" taslağı `AttemptVersion` yapar ve İşaretle ekranına geçer. "Düzelt" son sürümün metniyle yeni taslak açar; ölçümler sürüm başına sıfırdan başlar.
 - En çok `MAX_VERSIONS` sürüm; sınırda düğme kapanır ve nedeni yazılır.
+- **İşaretleme:** `splitSentences` metni cümlelere ayırır; kullanıcı bir parça (`PointKind`) seçip cümlelere dokunur. Aynı parça ikinci dokunuşta kalkar. Bir cümle birden çok parça taşıyabilir, çünkü "mağazaya kibar bir e-posta yaz" hem işi hem dili söyler. Yeni sürümde değişmeyen cümlelerin işaretleri taşınır (`carryMarks`).
+- Hiç işaret yoksa "unuttun" denmez; karşılaştırma yine açılır ve işaretlemeye çağırır. Uygulama metni kendisi yargılamaz: eksik demek, kullanıcının o parçayı işaretlememesi demektir.
+- **Geçmiş özeti:** Son `HISTORY_WINDOW` işaretli denemenin son sürümüne bakılır; yalnızca o görevin istediği parçalar sayılır.
 - **Görev önerisi:** hiç denenmemiş görevlerden, seçili konudan; hepsi denendiyse en eski denenen. Isınma örneği aynı konunun **başka** görevinden seçilir, böylece görevin örneği önceden görülmez.
 
 ## 5. Yapay zekâ
@@ -90,9 +94,9 @@ CORS izinleri 29 Aralık 2026'da ön istekle ve geçersiz anahtarlı gerçek ist
 
 ## 7. İçerik biçimi
 
-`content/tasks/<konu>/<kimlik>.md`: üstte `rev`, `status` (`draft` veya `approved`), `title.<dil>`, `point.<kimlik>.<dil>`; altta `## situation.<dil>` ve `## example.<dil>` bölümleri. Konu klasör adından gelir. Örnekte satır sonu paragraf demektir, kaynakta tek satır yazılır.
+`content/tasks/<konu>/<kimlik>.md`: üstte `rev`, `status` (`draft` veya `approved`), `title.<dil>`, `summary.<dil>`, `point.<parça>.<dil>`; altta `## situation.<dil>` ve `## example.<dil>` bölümleri. Parçalar `POINT_KINDS` içindedir. Örnekte `{goal}` gibi bir etiket, bir sonraki etikete kadar olan metnin parçasını söyler (`{goal+form}` iki parça birden); etiketler derlemede silinip `exampleMarks` olur. Konu klasör adından gelir. Örnekte satır sonu paragraf demektir, kaynakta tek satır yazılır.
 
-Denetim: iki dil de dolu, uzunluk ve nokta sayısı sınırları, benzersiz kimlik, NFC, düz çift tırnak ve kod işareti yok, görünmez karakter yok, ürün veya şirket adı, gerçek alan adı ve anahtar yok. `--release` ayrıca her görevde `approved` ve en az görev sayılarını ister.
+Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiyor ve örnekte görevde olmayan parça yok, etiketler cümle başında, uzunluk ve nokta sayısı sınırları, benzersiz kimlik, NFC, düz çift tırnak ve kod işareti yok, görünmez karakter yok, ürün veya şirket adı, gerçek alan adı ve anahtar yok. `--release` ayrıca her görevde `approved` ve en az görev sayılarını ister.
 
 ## 8. Kabuk
 
@@ -101,10 +105,22 @@ Denetim: iki dil de dolu, uzunluk ve nokta sayısı sınırları, benzersiz kiml
 | `/` | `home` |
 | `/warmup/:taskId` | `warmup`; `?next=<görev>` |
 | `/task/:taskId` | `task`; `?attempt=<kimlik>` taslağa veya düzeltmeye döner |
-| `/attempt/:id` | `attempt`; `?v=<sürüm sırası>` |
+| `/attempt/:id/mark` | `mark`; `?v=<sürüm sırası>` |
+| `/attempt/:id` | `attempt`; `?v=` |
+| `/attempt/:id/review` | `review`; `?v=` |
+| `/attempt/:id/run` | `run`; `?v=` |
 | `/history`, `/settings`, `/about` | aynı adlı ekran |
 
 `/` dışındaki ekranlar ayrı parçadır. Dil `?lang` → ayar → tarayıcı sırasıyla seçilir. Service worker uygulama dosyalarını önbelleğe alır, sağlayıcı isteklerine karışmaz. Güncelleme yazarken veya yanıt gelirken uygulanmaz.
+
+### Görsel sistem
+
+- Token'lar ve ortak bileşenler `src/ui` içindedir; ekranlar ham renk veya yazı tipi adı yazmaz.
+- Renk sabit anlam taşır: beş parça, beş konu. Parça ve konu renklerinin üstündeki yazı iki temada da aynıdır; zemin, yüzey ve metin temaya göre değişir. Hiçbir bilgi yalnızca renkle verilmez; parçanın adı görünür veya erişilebilir metindir.
+- Eksik parça kesik çizgi ve yapılacak işi söyleyen bir çağrıyla gösterilir.
+- Her ekranda tek büyük başlık vardır ve ekranın asıl bulgusunu söyler.
+- Çizimler beş konu içindir; yeni görev çizim gerektirmez.
+- Yazı tipleri (Bricolage Grotesque, Schibsted Grotesk; ikisi de OFL) uygulamayla birlikte sunulur.
 
 ## 9. Dağıtım ve kalite
 
@@ -119,8 +135,8 @@ Denetim: iki dil de dolu, uzunluk ve nokta sayısı sınırları, benzersiz kiml
 | A1 Yazma çekirdeği | `engine`, `input`, `surface`, `domain` | Bitti |
 | A2 Depo ve kabuk | `storage`, `content`, `scripts/content`, `app`, CSP | Bitti |
 | A3 Yapay zekâ katmanı | `ai` | Bitti; gerçek anahtarla denenmedi |
-| A4 Görsel sistem | `ui`: token'lar, ortak bileşenler | Tasarım seçimini bekliyor |
-| A5 Ekranlar | `features/*` | A4'ten sonra |
+| A4 Görsel sistem | `ui`: token'lar, yazı tipleri, çizimler, ortak bileşenler; `connect`; kabuk | Bitti |
+| A5 Ekranlar | `features/*` | Sürüyor |
 | A6 İçerik | 30 görev, iki dil | Can'ın okuması gerekir |
 | A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | A5'ten sonra |
 

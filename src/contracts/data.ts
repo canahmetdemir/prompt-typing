@@ -1,6 +1,7 @@
 import type { ProviderId, Review } from './ai.ts';
 import type { InputKind, Lang, Topic } from './base.ts';
 import type { ComposeStats } from './compose.ts';
+import type { TextMark } from './content.ts';
 import type { Analysis, SessionIssue } from './engine.ts';
 
 /** IndexedDB sürümü ve dışa aktarma şeması; tek sayı. */
@@ -22,8 +23,8 @@ export interface AttemptVersion {
   savedAt: number;
   text: string;
   stats: ComposeStats;
-  /** Kullanıcının "bunu belirttim" dediği TaskPoint kimlikleri. */
-  checked: readonly string[];
+  /** Kullanıcının cümlelerine verdiği parçalar. Boşsa henüz işaretlenmemiştir; eksik sayımına girmez. */
+  marks: readonly TextMark[];
   review: (Review & { source: AiSource }) | null;
   output: { text: string; truncated: boolean; source: AiSource } | null;
 }

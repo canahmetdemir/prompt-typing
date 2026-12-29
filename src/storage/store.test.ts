@@ -191,7 +191,7 @@ describe('parseExportFile', () => {
 
   it.each(['__proto__', 'constructor', 'apiKey'])('drops the unknown key %s at any depth', (key) => {
     let text = fixtureText;
-    for (const anchor of ['{', '"settings": {', '"ai": {', '"analysis": {', '"stats": {', '"source": {']) {
+    for (const anchor of ['{', '"settings": {', '"ai": {', '"analysis": {', '"stats": {', '"source": {', '"marks": [\n            {', '"missing": [{']) {
       text = text.replace(anchor, `${anchor} "${key}": {"polluted": true},`);
     }
     const parsed = parseExportFile(text);
@@ -209,10 +209,24 @@ describe('parseExportFile', () => {
     ['duplicate id', (f) => f.attempts.push(f.attempts[0])],
     ['too many versions', (f) => (f.attempts[0].versions = Array(MAX_VERSIONS + 1).fill(f.attempts[0].versions[0]))],
     ['non-text review', (f) => (f.attempts[0].versions[0].review.tip = { html: 'x' })],
+    ['old checked list', (f) => delete f.attempts[0].versions[0].marks],
+    ['fractional mark', (f) => (f.attempts[0].versions[0].marks[0].start = 0.5)],
+    ['negative mark', (f) => (f.attempts[0].versions[0].marks[0].start = -1)],
+    ['empty mark', (f) => (f.attempts[0].versions[0].marks[0].end = 0)],
+    ['mark past the text', (f) => (f.attempts[0].versions[0].marks[0].end = 21)],
+    ['unknown mark kind', (f) => (f.attempts[0].versions[0].marks[0].kind = 'tone')],
+    ['unknown review kind', (f) => (f.attempts[0].versions[0].review.clear[0].kind = 'tone')],
+    ['plain review item', (f) => (f.attempts[0].versions[0].review.missing = ['x'])],
+    ['missing headline', (f) => delete f.attempts[0].versions[0].review.headline],
     ['unknown provider', (f) => (f.attempts[0].versions[0].output.source.provider = 'other')],
     ['bad settings', (f) => (f.settings.theme = 'neon')],
     ['bad date', (f) => (f.exportedAt = 'yesterday')],
   ])('rejects %s', (_name, change) => rejects(mutated(change)));
+
+  it('drops exact duplicate marks', () => {
+    const parsed = parseExportFile(mutated((f) => f.attempts[0].versions[0].marks.push(f.attempts[0].versions[0].marks[0])));
+    expect(parsed).toEqual(fixture());
+  });
 
   it('rejects numbers that overflow to Infinity', () => {
     rejects(fixtureText.replace('"netWpm": 10', '"netWpm": 1e999'));

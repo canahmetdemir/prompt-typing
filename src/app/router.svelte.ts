@@ -30,6 +30,10 @@ export function replaceLang(lang: string | null): void {
   history.replaceState(history.state, '', setLangParam(address(), lang));
 }
 
+/**
+ * Aynı kökene giden sıradan her <a href> tıklaması burada yakalanır ve navigate() adresteki `lang`
+ * değerini korur. Ekranlar bu yüzden düz <a href="/history"> yazar; ayrı bir yardımcı gerekmez.
+ */
 export function startRouter(beforeChange: () => void): () => void {
   current = matchRoute(location.pathname, location.search);
   onRouteChange = beforeChange;

@@ -1,7 +1,8 @@
 // İçe aktarılan dosya güvenilmez: her alan denetlenir ve sonuç yalnızca bilinen alanlardan
 // kurulur, böylece fazladan anahtarlar (__proto__ dahil) depoya geçmez.
-import type { Review } from '../contracts/ai.ts';
+import type { Review, ReviewItem } from '../contracts/ai.ts';
 import type { ComposePause, ComposeStats } from '../contracts/compose.ts';
+import { POINT_KINDS, type PointKind, type TextMark } from '../contracts/content.ts';
 import type { AiSource, Attempt, AttemptVersion, ExportFile, IneligibleReason, Settings, WarmupResult } from '../contracts/data.ts';
 import type { Analysis, SessionIssue, WordStat } from '../contracts/engine.ts';
 import { MAX_VERSIONS } from '../contracts/limits.ts';
@@ -99,16 +100,31 @@ const stats = object<ComposeStats>({
 
 const source = object<AiSource>({ provider: oneOf(PROVIDERS), model: str, at: epochMs });
 
-const version = object<AttemptVersion>({
+const textMark = object<TextMark>({ start: count, end: count, kind: oneOf(POINT_KINDS) });
+
+const reviewItem = object<ReviewItem>({ kind: oneOf<PointKind | null>([...POINT_KINDS, null]), text: str });
+
+const versionShape = object<AttemptVersion>({
   savedAt: epochMs,
   text: str,
   stats,
-  checked: array(str),
+  marks: array(textMark),
   review: nullable(object<Review & { source: AiSource }>({
-    understood: str, clear: array(str), missing: array(str), tip: str, source,
+    headline: str, tip: str, understood: str, clear: array(reviewItem), missing: array(reviewItem), source,
   })),
   output: nullable(object<NonNullable<AttemptVersion['output']>>({ text: str, truncated: bool, source })),
 });
+
+/** İşaretler metnin içinde kalmalı; aynısı iki kez tutulmaz. */
+const version: Check<AttemptVersion> = (value, path) => {
+  const out = versionShape(value, path);
+  const marks = new Map<string, TextMark>();
+  out.marks.forEach((mark, i) => {
+    if (mark.start >= mark.end || mark.end > out.text.length) fail(`${path}.marks[${i}]`, 'range outside the text');
+    marks.set(`${mark.start}:${mark.end}:${mark.kind}`, mark);
+  });
+  return { ...out, marks: [...marks.values()] };
+};
 
 const attempt = object<Attempt>({
   id,

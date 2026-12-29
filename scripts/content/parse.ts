@@ -1,19 +1,23 @@
 // Görev dosyası biçimi (ARCHITECTURE.md bölüm 7).
 import type { Lang, Localized } from '../../src/contracts/base.ts';
-import type { TaskPoint } from '../../src/contracts/content.ts';
-import { EXAMPLE_CHARS, POINT_COUNT, SITUATION_MAX_CHARS, TITLE_MAX_CHARS } from '../../src/contracts/limits.ts';
+import { POINT_KINDS, type TaskPoint, type TextMark } from '../../src/contracts/content.ts';
+import {
+  EXAMPLE_CHARS, HINT_MAX_CHARS, POINT_COUNT, SITUATION_MAX_CHARS, SUMMARY_MAX_CHARS, TITLE_MAX_CHARS,
+} from '../../src/contracts/limits.ts';
 import { checkChars, checkMarks, checkWords } from './rules.ts';
+import { marksFrom, stripTags, type Tag } from './tags.ts';
 import type { Report, Status } from './types.ts';
 
 const LANGS: readonly Lang[] = ['tr', 'en'];
 const SECTIONS = ['situation', 'example'] as const;
-const FIELD = /^(rev|status|title\.(?:tr|en)|point\.[^.]+\.(?:tr|en))$/;
+const FIELD = /^(rev|status|title\.(?:tr|en)|summary\.(?:tr|en)|point\.[^.]+\.(?:tr|en))$/;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export interface ParsedTask {
   rev: number; status: Status; statusLine: number;
-  title: Localized; situation: Localized; example: Localized;
+  title: Localized; summary: Localized; situation: Localized; example: Localized;
   points: TaskPoint[];
+  exampleMarks: Record<Lang, TextMark[]>;
   /** Örneğin ilk satırlarının kaynak numarası. */
   exampleLines: Readonly<Record<Lang, number>>;
 }
@@ -77,15 +81,20 @@ export function parseTask(source: string, report: Report): ParsedTask | null {
     return { tr: tr!, en: en! };
   };
   const title = localized('title', TITLE_MAX_CHARS);
+  const summary = localized('summary', SUMMARY_MAX_CHARS);
 
-  const pointIds = [...new Set([...fields.keys()].filter((k) => k.startsWith('point.')).map((k) => k.split('.')[1]!))];
-  if (pointIds.length < POINT_COUNT.min || pointIds.length > POINT_COUNT.max) {
-    fail(1, 'point-count', `${pointIds.length} points; allowed ${POINT_COUNT.min}-${POINT_COUNT.max}`);
+  const lineOf = (name: string) => (fields.get(`point.${name}.tr`) ?? fields.get(`point.${name}.en`))!.line;
+  const names = [...new Set([...fields.keys()].filter((k) => k.startsWith('point.')).map((k) => k.split('.')[1]!))];
+  if (names.length < POINT_COUNT.min || names.length > POINT_COUNT.max) {
+    fail(1, 'point-count', `${names.length} points; allowed ${POINT_COUNT.min}-${POINT_COUNT.max}`);
   }
-  const points = pointIds.map((id) => {
-    checkId(id, fields.get(`point.${id}.tr`)?.line ?? fields.get(`point.${id}.en`)!.line, fail);
-    return { id, label: localized(`point.${id}`, Infinity) };
-  });
+  for (const name of names) {
+    if (!POINT_KINDS.some((kind) => kind === name)) {
+      fail(lineOf(name), 'point-kind', `unknown point "${name}" (${POINT_KINDS.join(', ')})`);
+    }
+  }
+  const kinds = POINT_KINDS.filter((kind) => names.includes(kind));
+  const points = kinds.map((kind) => ({ kind, hint: localized(`point.${kind}`, HINT_MAX_CHARS) }));
 
   const sections = new Map<string, { line: number; rows: Value[] }>();
   let current: { line: number; rows: Value[] } | null = null;
@@ -104,28 +113,53 @@ export function parseTask(source: string, report: Report): ParsedTask | null {
     else sections.set(name, current);
   }
 
-  const body = (name: string): Value => {
+  const body = (name: string, strip: (row: Value) => string = (row) => row.value): Value => {
     const section = sections.get(name);
     const lines = [...(section?.rows ?? [])];
     while (lines[0]?.value === '') lines.shift();
     while (lines.at(-1)?.value === '') lines.pop();
     if (lines.length === 0) fail(section?.line ?? rows.length, 'missing-section', `section "## ${name}" is missing or empty`);
-    for (const { value, line } of lines) {
-      if (value === '') fail(line, 'blank-lines', 'no empty lines inside a section; each line is one paragraph');
-      else if (value !== value.trim()) fail(line, 'outer-space', 'space at the start or end of the line');
-      check(value, line);
-    }
-    return { value: lines.map((l) => l.value).join('\n'), line: lines[0]?.line ?? section?.line ?? rows.length };
+    const texts = lines.map((row) => {
+      const text = strip(row);
+      if (row.value === '') fail(row.line, 'blank-lines', 'no empty lines inside a section; each line is one paragraph');
+      else if (text !== text.trim()) fail(row.line, 'outer-space', 'space at the start or end of the line');
+      check(text, row.line);
+      return text;
+    });
+    return { value: texts.join('\n'), line: lines[0]?.line ?? section?.line ?? rows.length };
+  };
+
+  /** Etiketler metinden silinir; konumlar silinmiş metne göredir. */
+  const tagged = (lang: Lang) => {
+    const tags: Tag[] = [];
+    let offset = 0;
+    const text = body(`example.${lang}`, ({ value, line }) => {
+      const row = stripTags(value, line, fail);
+      tags.push(...row.tags.map((tag) => ({ ...tag, at: offset + tag.at })));
+      offset += row.text.length + 1;
+      return row.text;
+    });
+    return { ...text, tags, marks: marksFrom(text.value, tags) };
   };
 
   const situations = { tr: body('situation.tr'), en: body('situation.en') };
-  const examples = { tr: body('example.tr'), en: body('example.en') };
+  const examples = { tr: tagged('tr'), en: tagged('en') };
   for (const lang of LANGS) {
     const situation = situations[lang];
     if (situation.value.length > SITUATION_MAX_CHARS) {
       fail(situation.line, 'length', `situation.${lang} has ${situation.value.length} characters; at most ${SITUATION_MAX_CHARS}`);
     }
-    const { value, line } = examples[lang];
+    const { value, line, tags, marks } = examples[lang];
+    if (value) {
+      for (const kind of kinds) {
+        if (!marks.some((mark) => mark.kind === kind)) fail(line, 'unmarked-point', `example.${lang} has no {${kind}} tag`);
+      }
+      for (const tag of tags) {
+        for (const kind of tag.kinds) {
+          if (!kinds.includes(kind)) fail(tag.line, 'extra-mark', `{${kind}} is not a point of this task`);
+        }
+      }
+    }
     if (value && (value.length < EXAMPLE_CHARS.min || value.length > EXAMPLE_CHARS.max)) {
       fail(line, 'length', `example.${lang} has ${value.length} characters; allowed ${EXAMPLE_CHARS.min}-${EXAMPLE_CHARS.max}`);
     }
@@ -137,9 +171,11 @@ export function parseTask(source: string, report: Report): ParsedTask | null {
     status: status.value as Status,
     statusLine: status.line,
     title,
+    summary,
     points,
     situation: { tr: situations.tr.value, en: situations.en.value },
     example: { tr: examples.tr.value, en: examples.en.value },
+    exampleMarks: { tr: examples.tr.marks, en: examples.en.marks },
     exampleLines: { tr: examples.tr.line, en: examples.en.line },
   };
 }

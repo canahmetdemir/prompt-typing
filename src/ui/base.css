@@ -1,0 +1,257 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overscroll-behavior-y: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+p,
+dl,
+dd,
+ul,
+ol,
+figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+a,
+label,
+select,
+input {
+  touch-action: manipulation;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+a:hover,
+button:not(:disabled):hover {
+  filter: var(--hover-filter);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-colour);
+  outline-offset: 3px;
+}
+
+/* Ekran değişince odak başlığa taşınır; denetim olmadığı için halka çizilmez. */
+h1[tabindex='-1']:focus,
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Renkli zeminde halka, koyu temada da görünsün. */
+.toned {
+  --focus-colour: var(--on-tone);
+  background: var(--tone);
+  color: var(--on-tone);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Ekranların ortak yerleşim sınıfları. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-page);
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.grow {
+  flex: 1;
+}
+
+.push-end {
+  margin-top: auto;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.lead {
+  font-size: var(--text-lead);
+  max-width: 52ch;
+}
+
+.prose {
+  font-size: var(--text-prose);
+  font-weight: 500;
+  line-height: 1.62;
+  letter-spacing: -0.015em;
+  overflow-wrap: break-word;
+}
+
+/* Geniş ana sütun ve yan sütun; dar ekranda alt alta. */
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  gap: var(--gap-page);
+}
+
+.split > .wide {
+  flex: 999 1 460px;
+  min-width: 0;
+}
+
+.split > .narrow {
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+/* PartTile listesi. */
+.tiles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Karşılaştırma: iki sütun, telefonda tek sütun ve başlıksız. */
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: var(--text-cell);
+  line-height: 1.42;
+}
+
+.compare-head,
+.compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compare-head > * {
+  padding-inline-start: 22px;
+}
+
+/* Görevdeki yazma alanı. */
+.writing {
+  flex: 1;
+  width: 100%;
+  min-height: 230px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-mark);
+  background: transparent;
+  resize: none;
+  font-size: var(--text-prose);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+
+.writing:focus-visible {
+  outline-offset: 10px;
+}
+
+/* Etiket ve değer satırları (ısınma sayıları). */
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.stats dt {
+  color: var(--muted);
+}
+
+.stats dd {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compare-head {
+    display: none;
+  }
+
+  .compare-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

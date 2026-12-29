@@ -1,25 +1,27 @@
 ---
 rev: 1
 status: draft
-title.tr: Sessiz kalan form
-title.en: The silent form
-point.symptom.tr: Ne beklediğin ve ne olduğu
-point.symptom.en: What you expected and what happens
-point.steps.tr: Sorunun ne zaman ortaya çıktığı
-point.steps.en: When the problem shows up
-point.tried.tr: Şimdiye kadar neyi denediğin
-point.tried.en: What you have tried so far
-point.scope.tr: Neye dokunulup dokunulmayacağı
-point.scope.en: What may and may not be changed
+title.tr: Form telefonda sessiz kalıyor
+title.en: The form goes silent on phones
+summary.tr: Görünümü bozmadan düzelttir
+summary.en: Fix it without changing the look
+point.goal.tr: Neyi bulmasını istiyorsun?
+point.goal.en: What should it find?
+point.context.tr: Ne oluyor, neyi denedin?
+point.context.en: What happens, what have you tried?
+point.form.tr: Yanıtı nasıl versin?
+point.form.en: How should it answer?
+point.limits.tr: Neye dokunmasın?
+point.limits.en: What should it leave alone?
 ---
 ## situation.tr
-Sitendeki iletişim formu bilgisayarda çalışıyor, telefonda ise gönder düğmesine basınca hiçbir şey olmuyor. Hata mesajı da yok. Yapay zekâdan sorunu bulmasını isteyeceksin, ama formun görünümünü değiştirmesini istemiyorsun.
+Sitendeki iletişim formu bilgisayarda çalışıyor, telefonda gönder düğmesine basınca hiçbir şey olmuyor. Yapay zekâdan sorunu bulmasını iste, ama formun görünümü değişmesin.
 
 ## situation.en
-The contact form on your site works on a computer, but on a phone nothing happens when you press the send button. There is no error message either. You want the AI to find the problem without changing how the form looks.
+The contact form on your site works on a computer, but on a phone nothing happens when you press send. Ask the AI to find the problem without changing how the form looks.
 
 ## example.tr
-Sitemdeki iletişim formu bilgisayarda sorunsuz gönderiliyor, telefonda gönder düğmesine basınca hiçbir şey olmuyor ve hata da çıkmıyor. İki farklı telefonda denedim, sonuç aynı. Önce kodu incele ve en olası nedeni bana kısaca anlat, onaylamadan bir şey değiştirme. Çözüm formun görünümünü ve alan adlarını değiştirmesin. Düzeltmeyi telefonda nasıl deneyeceğimi de yaz.
+{goal}Sitemdeki iletişim formunun telefonda neden gönderilmediğini bul. {context}Bilgisayarda sorunsuz çalışıyor, telefonda düğmeye basınca hiçbir şey olmuyor ve hata da çıkmıyor; iki farklı telefonda denedim. {form}Önce kodu incele ve en olası nedeni kısaca anlat, düzeltmeyi telefonda nasıl deneyeceğimi de yaz. {limits}Ben onaylamadan bir şey değiştirme, çözüm de formun görünümüne ve alan adlarına dokunmasın.
 
 ## example.en
-The contact form on my site sends fine from a computer, but on a phone nothing happens when I press the send button, and no error appears. I tried two different phones with the same result. Look at the code first and briefly tell me the most likely cause; don't change anything until I agree. The fix should not alter how the form looks or the field names. Also tell me how to test it on a phone.
+{goal}Find out why the contact form on my site won't send from a phone. {context}It works fine on a computer, but on a phone nothing happens when I press the button and no error appears; I tried two different phones. {form}Look at the code first, briefly tell me the most likely cause, and explain how to test the fix on a phone. {limits}Don't change anything until I agree, and leave the look of the form and the field names alone.

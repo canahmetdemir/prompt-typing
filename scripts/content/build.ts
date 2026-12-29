@@ -40,7 +40,7 @@ export function buildCatalog(files: readonly SourceFile[], opts: { release: bool
     const parsed = parseTask(file.text, report);
     if (!parsed) continue;
 
-    const { rev, title, situation, points, example } = parsed;
+    const { rev, title, summary, situation, points, example, exampleMarks } = parsed;
     const exampleHash = { tr: hashText(example.tr), en: hashText(example.en) };
     for (const lang of ['tr', 'en'] as const) {
       const line = parsed.exampleLines[lang];
@@ -49,7 +49,7 @@ export function buildCatalog(files: readonly SourceFile[], opts: { release: bool
     if (opts.release && parsed.status !== 'approved') {
       report(parsed.statusLine, 'release-status', 'a release needs "status: approved"');
     }
-    tasks.push({ id, rev, topic, title, situation, points, example, exampleHash });
+    tasks.push({ id, rev, topic, title, summary, situation, points, example, exampleMarks, exampleHash });
   }
 
   if (opts.release) {

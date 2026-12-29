@@ -33,11 +33,18 @@ export const COMPOSE_MAX_PAUSES = 5;
 export const MAX_PROMPT_CHARS = 8000;
 export const MAX_VERSIONS = 10;
 
+// Geçmiş
+/** Parça özetine giren son işaretli deneme sayısı. */
+export const HISTORY_WINDOW = 9;
+/** Bundan az işaretli denemede "en çok unuttuğun" denmez. */
+export const HISTORY_MIN_ATTEMPTS = 3;
+
 // Yapay zekâ
 export const REVIEW_MAX_TOKENS = 1500;
 export const REVIEW_MAX_TEXT_CHARS = 600;
 export const REVIEW_MAX_ITEM_CHARS = 300;
 export const REVIEW_MAX_ITEMS = 6;
+export const REVIEW_MAX_HEADLINE_CHARS = 80;
 export const RUN_MAX_TOKENS = 2000;
 // Düşünme/akıl yürütme token'ları çıktı sınırından yenir. Görünen yanıtın bütçesine bu pay
 // eklenir; pay yalnızca tavandır, ücret kullanılan token kadardır.
@@ -50,7 +57,9 @@ export const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 // İçerik
 export const EXAMPLE_CHARS = { min: 200, max: 500 } as const;
 export const SITUATION_MAX_CHARS = 320;
-export const TITLE_MAX_CHARS = 60;
+export const TITLE_MAX_CHARS = 40;
+export const SUMMARY_MAX_CHARS = 60;
+export const HINT_MAX_CHARS = 50;
 export const POINT_COUNT = { min: 3, max: 5 } as const;
 export const RELEASE_MIN_TASKS = 30;
 export const RELEASE_MIN_TASKS_PER_TOPIC = 5;

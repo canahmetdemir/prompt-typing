@@ -1,4 +1,5 @@
 import type { Lang } from './base.ts';
+import type { PointKind } from './content.ts';
 
 export type ProviderId = 'anthropic' | 'openai' | 'google';
 
@@ -31,12 +32,17 @@ export interface KeyVault {
 }
 
 export interface ReviewInput {
-  uiLang: Lang; situation: string; points: readonly { id: string; label: string }[]; prompt: string;
+  uiLang: Lang; situation: string; points: readonly { kind: PointKind; label: string; hint: string }[]; prompt: string;
 }
-/** Bütün alanlar düz metindir. */
+/** kind: yorumun ilgili olduğu parça; model geçerli bir parça vermediyse null. */
+export interface ReviewItem { kind: PointKind | null; text: string }
+/** Bütün metinler düz metindir. */
 export interface Review {
-  understood: string;
-  clear: readonly string[];
-  missing: readonly string[];
+  /** Ekranın büyük başlığı: en önemli eksik için kısa bir soru veya eksik yoksa bunu söyleyen cümle. */
+  headline: string;
+  /** Başlığı açan tek öneri. */
   tip: string;
+  understood: string;
+  clear: readonly ReviewItem[];
+  missing: readonly ReviewItem[];          // önemliden önemsize
 }

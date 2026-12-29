@@ -65,12 +65,16 @@
             "deletedChars": 3,
             "pauses": [{ "at": 7, "ms": 2500 }]
           },
-          "checked": ["goal"],
+          "marks": [
+            { "start": 0, "end": 20, "kind": "goal" },
+            { "start": 0, "end": 20, "kind": "form" }
+          ],
           "review": {
-            "understood": "An email to a shop.",
-            "clear": ["The length"],
-            "missing": ["The dates"],
+            "headline": "When did you order?",
             "tip": "Say when you ordered.",
+            "understood": "An email to a shop.",
+            "clear": [{ "kind": "form", "text": "The length" }],
+            "missing": [{ "kind": "context", "text": "The dates" }, { "kind": null, "text": "A name" }],
             "source": { "provider": "openai", "model": "sample-model", "at": 3100 }
           },
           "output": {

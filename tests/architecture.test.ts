@@ -6,9 +6,10 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const FEATURES = ['home', 'warmup', 'task', 'attempt', 'history', 'settings', 'about'].map((n) => `features/${n}`);
+const FEATURES = ['home', 'warmup', 'task', 'mark', 'attempt', 'review', 'run', 'history', 'settings', 'about']
+  .map((n) => `features/${n}`);
 const BASE = ['contracts', 'engine', 'domain', 'input', 'storage', 'content', 'i18n', 'ui', 'surface', 'ai'];
-const MODULES = [...BASE, ...FEATURES, 'app', 'scripts/content'];
+const MODULES = [...BASE, 'connect', ...FEATURES, 'app', 'scripts/content'];
 
 const ALLOWED: Record<string, readonly string[]> = {
   contracts: [],
@@ -21,8 +22,9 @@ const ALLOWED: Record<string, readonly string[]> = {
   ui: ['contracts', 'i18n'],
   surface: ['contracts'],
   ai: ['contracts'],
-  ...Object.fromEntries(FEATURES.map((f) => [f, BASE])),
-  app: [...BASE, ...FEATURES],
+  connect: ['contracts', 'i18n', 'ui', 'ai'],
+  ...Object.fromEntries(FEATURES.map((f) => [f, [...BASE, 'connect']])),
+  app: [...BASE, 'connect', ...FEATURES],
   'scripts/content': ['contracts', 'engine'],
 };
 
@@ -165,6 +167,8 @@ describe('architecture', () => {
     ['src/features/attempt/A.svelte', '<p style="color: red">x</p>'],
     ['src/features/attempt/A.svelte', '<p>{@html "x"}</p>'],
     ['src/storage/a.ts', "import { tick } from 'svelte';"],
+    ['src/ui/a.ts', "import { x } from '../connect/index.ts';"],
+    ['src/connect/a.ts', "import { x } from '../storage/index.ts';"],
     ['src/nowhere/a.ts', 'export {};'],
   ])('rejects a violation in %s: %s', (path, code) => {
     expect(check(path, code)).not.toEqual([]);
@@ -174,6 +178,8 @@ describe('architecture', () => {
     ['src/engine/a.ts', "import type { Lang } from '../contracts/base.ts';"],
     ['src/engine/a.test.ts', "import { it } from 'vitest';\nconst d = new Date();"],
     ['src/features/warmup/a.ts', "import { analyze } from '../../engine/index.ts';"],
+    ['src/features/review/a.ts', "import { x } from '../../connect/index.ts';"],
+    ['src/connect/A.svelte', `<script lang="ts">import { x } from '../ui/index.ts';</script>`],
     ['src/features/attempt/A.svelte', '<p style:color={"red"}>x</p>'],
   ])('accepts %s: %s', (path, code) => {
     expect(check(path, code)).toEqual([]);

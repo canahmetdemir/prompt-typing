@@ -1,25 +1,30 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { EXAMPLE_CHARS, RELEASE_MIN_TASKS, RELEASE_MIN_TASKS_PER_TOPIC, SITUATION_MAX_CHARS } from '../../src/contracts/limits.ts';
+import {
+  EXAMPLE_CHARS, HINT_MAX_CHARS, RELEASE_MIN_TASKS, RELEASE_MIN_TASKS_PER_TOPIC, SITUATION_MAX_CHARS,
+  SUMMARY_MAX_CHARS, TITLE_MAX_CHARS,
+} from '../../src/contracts/limits.ts';
 import { hashText } from '../../src/engine/index.ts';
 import { buildCatalog, TOPICS } from './build.ts';
 import { formatProblem, type SourceFile } from './types.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const LONG = 'Write a short answer about the late delivery and keep every sentence clear. '.repeat(3).trim();
+const TAGGED = `{goal}${LONG} {context}It is late. {result}Say so.`;
 
 interface Options { header?: Record<string, string | null>; body?: Record<string, string | null>; path?: string }
 
 function task({ header = {}, body = {}, path = 'content/tasks/plan/sample.md' }: Options = {}): SourceFile {
   const fields = {
-    rev: '1', status: 'draft', 'title.tr': 'Başlık', 'title.en': 'Title',
-    'point.a.tr': 'Bir', 'point.a.en': 'One', 'point.b.tr': 'İki', 'point.b.en': 'Two',
-    'point.c.tr': 'Üç', 'point.c.en': 'Three', ...header,
+    rev: '1', status: 'draft', 'title.tr': 'Başlık', 'title.en': 'Title', 'summary.tr': 'Özet', 'summary.en': 'Summary',
+    'point.goal.tr': 'Bir', 'point.goal.en': 'One', 'point.context.tr': 'İki', 'point.context.en': 'Two',
+    'point.result.tr': 'Üç', 'point.result.en': 'Three', ...header,
   };
   const sections = {
     'situation.tr': 'Bir durum.', 'situation.en': 'A situation.',
-    'example.tr': `Türkçe. ${LONG} ${path}`.replaceAll('/', ' '), 'example.en': `${LONG} ${path}`.replaceAll('/', ' '),
+    'example.tr': `${TAGGED} Türkçe ${path}`.replaceAll('/', ' '), 'example.en': `${TAGGED} ${path}`.replaceAll('/', ' '),
     ...body,
   };
   const head = Object.entries(fields).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${v}`);
@@ -32,30 +37,102 @@ const situation = (text: string) => task({ body: { 'situation.en': text } });
 
 describe('content checks', () => {
   it('builds a task with paragraphs, ordered points and example hashes', () => {
+    const reordered = task({ body: { 'example.en': `{result}${LONG}\n{goal+context}Second paragraph.` } });
+    // Başlıktaki sıra ne olursa olsun noktalar POINT_KINDS sırasıyla çıkar.
+    reordered.text = reordered.text.replace(/(point\.goal[\s\S]*?)(point\.result[\s\S]*?)(?=---)/, '$2$1');
     const example = `${LONG}\nSecond paragraph.`;
-    const { catalog, problems } = build([task({ body: { 'example.en': example } })]);
+    const second = { start: LONG.length + 1, end: example.length };
+    const { catalog, problems } = build([reordered]);
     expect(problems).toEqual([]);
     expect(catalog.tasks[0]).toMatchObject({
-      id: 'sample', rev: 1, topic: 'plan', title: { tr: 'Başlık', en: 'Title' },
+      id: 'sample', rev: 1, topic: 'plan', title: { tr: 'Başlık', en: 'Title' }, summary: { tr: 'Özet', en: 'Summary' },
       situation: { tr: 'Bir durum.', en: 'A situation.' },
       example: { en: example },
+      exampleMarks: { en: [
+        { start: 0, end: LONG.length, kind: 'result' },
+        { ...second, kind: 'goal' },
+        { ...second, kind: 'context' },
+      ] },
       exampleHash: { en: hashText(example) },
     });
-    expect(catalog.tasks[0]!.points.map((p) => p.id)).toEqual(['a', 'b', 'c']);
+    expect(catalog.tasks[0]!.points).toEqual([
+      { kind: 'goal', hint: { tr: 'Bir', en: 'One' } },
+      { kind: 'context', hint: { tr: 'İki', en: 'Two' } },
+      { kind: 'result', hint: { tr: 'Üç', en: 'Three' } },
+    ]);
+  });
+
+  it('allows untagged leading text and leaves it unmarked', () => {
+    const { catalog, problems } = build([task({ body: { 'example.en': `Hello there. ${TAGGED}` } })]);
+    expect(problems).toEqual([]);
+    expect(catalog.tasks[0]!.exampleMarks.en[0]).toMatchObject({ start: 'Hello there. '.length, kind: 'goal' });
+  });
+
+  it('measures the length without tags', () => {
+    const text = 'a'.repeat(EXAMPLE_CHARS.max - '. b. c'.length);
+    expect(rules(task({ body: { 'example.en': `{goal}${text}. {context}b. {result}c` } }))).toEqual([]);
+  });
+
+  it('keeps offsets right for any tagged example', () => {
+    const word = fc.constantFrom('yaz', 'kısa', 'şöyle', 'lamba', 'kargo', 'parcel', 'request', 'ığdır');
+    // Alt sınır 200 karakteri, üst sınır 500 karakteri aşmayacak biçimde.
+    const sentence = fc.array(word, { minLength: 10, maxLength: 11 }).map((w) => `A ${w.join(' ')}.`);
+    const piece = fc.record({
+      sentence, gap: fc.constantFrom(' ', '\n'),
+      kinds: fc.subarray(['goal', 'context', 'result'], { minLength: 1 }),
+    });
+    const all = fc.array(piece, { minLength: 5, maxLength: 5 });
+    fc.assert(fc.property(all, (pieces) => {
+      pieces[0]!.kinds = ['goal', 'context', 'result'];
+      const source = pieces.map((p, i) => `${i ? p.gap : ''}{${p.kinds.join('+')}}${p.sentence}`).join('');
+      const { catalog, problems } = build([task({ body: { 'example.en': source } })]);
+      expect(problems).toEqual([]);
+      const [built] = catalog.tasks;
+      expect(built!.exampleMarks.en.map((m) => [built!.example.en.slice(m.start, m.end), m.kind]))
+        .toEqual(pieces.flatMap((p) => p.kinds.map((kind) => [p.sentence, kind])));
+    }));
+  });
+
+  it.each<[string, string]>([
+    ['tag', `{aim}${TAGGED}`],
+    ['tag', `{goal+goal}${TAGGED}`],
+    ['tag', `{}${TAGGED}`],
+    ['tag', `{ goal }${TAGGED}`],
+    ['tag', `${TAGGED} {goal`],
+    ['tag', `${TAGGED} goal} x`],
+    ['tag', `${TAGGED} And {goal}more.`],
+    ['tag', `${TAGGED}{goal}More.`],
+    ['tag', `${TAGGED} {goal} More.`],
+    ['tag', `${TAGGED} {goal}`],
+    ['tag', `{goal}{context}${TAGGED}`],
+    ['unmarked-point', `{goal+context}${LONG}`],
+    ['extra-mark', `${TAGGED} {limits}No more.`],
+  ])('%s: example %#', (rule, example) => {
+    expect(rules(task({ body: { 'example.en': example } }))).toContain(rule);
+  });
+
+  it('reports a tag problem on its own line', () => {
+    const file = task({ body: { 'example.en': `${TAGGED}\n{aim}More.` } });
+    const line = file.text.split('\n').findIndex((row) => row.startsWith('{aim}')) + 1;
+    expect(build([file]).problems).toMatchObject([{ rule: 'tag', line }]);
   });
 
   it.each<[string, string, SourceFile]>([
     ['frontmatter', 'no header', { path: 'content/tasks/plan/a.md', text: 'hello\n' }],
     ['frontmatter', 'byte order mark', { ...task(), text: `\uFEFF${task().text}` }],
     ['missing-field', 'title.en absent', task({ header: { 'title.en': null } })],
-    ['missing-field', 'point without Turkish', task({ header: { 'point.a.tr': null } })],
+    ['missing-field', 'point without Turkish', task({ header: { 'point.goal.tr': null } })],
+    ['missing-field', 'summary.tr absent', task({ header: { 'summary.tr': null } })],
     ['unknown-field', 'extra field', task({ header: { level: 'easy' } })],
     ['duplicate-field', 'rev twice', { ...task(), text: task().text.replace('rev: 1\n', 'rev: 1\nrev: 2\n') }],
     ['rev', 'rev 0', task({ header: { rev: '0' } })],
     ['status', 'unknown status', task({ header: { status: 'done' } })],
-    ['point-count', 'two points', task({ header: { 'point.c.tr': null, 'point.c.en': null } })],
-    ['point-count', 'six points', task({ header: Object.fromEntries(['d', 'e', 'f'].flatMap((i) => [[`point.${i}.tr`, 'x'], [`point.${i}.en`, 'x']])) })],
-    ['length', 'long title', task({ header: { 'title.en': 'a'.repeat(61) } })],
+    ['point-count', 'two points', task({ header: { 'point.result.tr': null, 'point.result.en': null } })],
+    ['point-count', 'six points', task({ header: Object.fromEntries(['form', 'limits', 'f'].flatMap((i) => [[`point.${i}.tr`, 'x'], [`point.${i}.en`, 'x']])) })],
+    ['point-kind', 'unknown point', task({ header: { 'point.tone.tr': 'x', 'point.tone.en': 'x' } })],
+    ['length', 'long title', task({ header: { 'title.en': 'a'.repeat(TITLE_MAX_CHARS + 1) } })],
+    ['length', 'long summary', task({ header: { 'summary.en': 'a'.repeat(SUMMARY_MAX_CHARS + 1) } })],
+    ['length', 'long hint', task({ header: { 'point.goal.en': 'a'.repeat(HINT_MAX_CHARS + 1) } })],
     ['length', 'long situation', situation('a '.repeat(SITUATION_MAX_CHARS / 2) + 'a')],
     ['length', 'short example', task({ body: { 'example.tr': 'a'.repeat(EXAMPLE_CHARS.min - 1) } })],
     ['length', 'long example', task({ body: { 'example.en': 'a '.repeat(EXAMPLE_CHARS.max / 2) + 'a' } })],
@@ -78,8 +155,10 @@ describe('content checks', () => {
     ['ellipsis', 'ellipsis', situation('a…')],
     ['nbsp', 'non-breaking space', situation('a\u00A0b')],
     ['code-mark', 'double quote', situation('say "hi"')],
-    ['code-mark', 'backtick in a point', task({ header: { 'point.a.en': '`id`' } })],
+    ['code-mark', 'backtick in a point', task({ header: { 'point.goal.en': '`id`' } })],
     ['code-mark', 'braces', situation('send {name}')],
+    ['code-mark', 'tag in a situation', situation('{goal}Send it.')],
+    ['code-mark', 'tag in a hint', task({ header: { 'point.goal.en': '{goal}Why?' } })],
     ['list-mark', 'bullet list', situation('- first')],
     ['domain', 'bare domain', situation('see docs.acme.io now')],
     ['domain', 'e-mail host', situation('mail ali@sirket.biz')],

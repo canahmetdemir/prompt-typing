@@ -1,6 +1,6 @@
 # Prompt Typing: proje dokümanı
 
-Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçildi, ayrıntılı ekranlar onay bekliyor. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
+Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçildi, ayrıntılı ekranlar onaylandı. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
 
 ## 1. Ürün
 
@@ -12,8 +12,9 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 
 1. **Isınma (atlanabilir):** Aynı konudan iyi bir örnek prompt'u aynen yazar. Parmaklar ısınır, iyi bir istek nasıl kurulur görülür.
 2. **Görev:** Farklı bir durum için kendi prompt'unu yazar.
-3. **Karşılaştırma:** Kendi metnini örnekle yan yana görür, neleri belirttiğini kısa bir listede işaretler.
-4. **Yorum (isteğe bağlı):** Yapay zekâ neyin açık, neyin eksik olduğunu söyler. Kullanıcı düzeltip yeni sürümünü öncekiyle karşılaştırır.
+3. **İşaretleme:** Cümlelerine dokunup her birinin ne söylediğini seçer: ne yapılacak, durum, beklediğin sonuç, dil ve biçim, sınırlar.
+4. **Karşılaştırma:** Metnini örnekle parça parça yan yana görür; işaretlemediği parça boş kalır.
+5. **Yorum (isteğe bağlı):** Yapay zekâ neyin açık, neyin eksik olduğunu söyler. Kullanıcı düzeltip yeni sürümünü öncekiyle karşılaştırır.
 
 ### Kimin için?
 
@@ -46,6 +47,7 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 | K13 | Kod MIT, içerik CC BY 4.0 | Açık vitrin projesi | Varsayılan |
 | K14 | Görsel yön: isteğin her parçası bir renktir, eksik parça kesik çizgiyle görünür; büyük başlıklar ve konu çizimleri eşlik eder | Renk süs değil, geri bildirimin kendisi | Can |
 | K15 | Çizimler görev başına değil, beş konu başınadır | Yeni görev eklemek çizim gerektirmez | Varsayılan |
+| K16 | Görev ile karşılaştırma arasında işaretleme adımı var; boş bırakılabilir | Anahtarsız kullanıcı da neyi söylemediğini kendi görür | Can |
 
 "Varsayılan" kararlar Can itiraz ederse değişir.
 
@@ -56,7 +58,8 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 - **Görevler:** Beş konuda en az 30 görev, her biri Türkçe ve İngilizce. Konular: Yazışma, Öğrenme, Planlama, İş, Yazılım.
 - **Isınma:** Örneği yazma; net WPM, basış doğruluğu, ritim ve takılınan kelimeler.
 - **Yazma alanı:** Serbest düzenleme, taslağın otomatik saklanması, sürümler.
-- **Karşılaştırma:** Örnek, işaretlenebilir kontrol listesi, yazma akışı özeti (ne kadar düşündün, nerede durdun, ne kadarını sildin).
+- **İşaretleme:** Cümlelere parça verme; dokunma, fare ve klavyeyle.
+- **Karşılaştırma:** Parça parça iki metin, yazma akışı özeti (ne kadar düşündün, nerede durdun, ne kadarını sildin).
 - **Yapay zekâ:** Bağlantı kurma ve sınama, yorum alma, prompt'u çalıştırma, iki sürümün çıktısını karşılaştırma, yorum metnini kopyalama.
 - **Geçmiş:** Denemeler, sürümler, ısınma eğilimi ve rekorlar.
 - **Genel:** TR/EN arayüz, açık ve koyu tema, klavyeyle tam kullanım, çevrimdışı çalışma, dışa/içe aktarma, tüm veriyi silme.
@@ -75,8 +78,11 @@ Sıralama tablosu, seri baskısı, zorunlu hesap, reklam, üçüncü taraf izley
 | :--- | :--- | :--- |
 | Başlangıç | Hemen bir göreve girmek | Önerilen görev, konu seçimi, kaldığın yer |
 | Isınma | Örneği akıcı yazmak | Metin, imleç, ilerleme; bitince kısa özet ve göreve geçiş |
-| Görev | Kendi prompt'unu yazmak | Durum, yazma alanı, "Karşılaştır" |
-| Karşılaştırma | Neyi eksik bıraktığını görmek | İki metin, kontrol listesi, yazma akışı, yapay zekâ bölümü, "Düzelt" |
+| Görev | Kendi prompt'unu yazmak | Durum, yazma alanı, parça soruları, "Bitirdim" |
+| İşaretle | Hangi cümlenin neyi söylediğini görmek | Beş parçadan görevde olanlar, cümleler |
+| Karşılaştırma | Neyi eksik bıraktığını görmek | Parçalara ayrılmış iki metin, yazma akışı, "Düzelt", "Yapay zekâya sor" |
+| Yorum | Tek en önemli eksiği anlamak | Büyük soru, işaretli metin, açık ve eksik olanlar |
+| Çalıştırma | Prompt'un etkisini görmek | Model yanıtı; iki sürüm varsa yan yana |
 | Geçmiş | İlerlemeyi görmek | Denemeler, ısınma eğilimi |
 | Ayarlar | Uyarlamak | Dil, tema, yapay zekâ bağlantısı, veri |
 | Hakkında | Sayılara ve gizliliğe güvenmek | Ölçümler, sınırlar, anahtarın ve metnin nereye gittiği |
@@ -100,7 +106,7 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 
 ## 7. İçerik
 
-- Her görevde: iki dilde durum (en çok 320 karakter), 3-5 kontrol noktası, iki dilde örnek prompt (200-500 karakter).
+- Her görevde: iki dilde durum (en çok 320 karakter), kısa başlık, 3-5 parça sorusu, iki dilde örnek prompt (200-500 karakter).
 - Durumlar sıradan ve somuttur: gecikmiş kargo, ilk kez kira sözleşmesi okuma, toplantı özeti, çalışmayan form.
 - Örnekler konuşur gibi yazılır; "Sen uzman bir..." kalıbı kullanılmaz. Gerçek kişi, şirket ve ürün adı geçmez.
 - Türkçe ve İngilizce sürümler birbirinin çevirisi değil, aynı işin doğal karşılığıdır.
@@ -134,7 +140,7 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 | 1. Tanım ve mimari | Bu doküman, `ARCHITECTURE.md` | Yön onaylandı |
 | 2. Görsel yön | Tuvalde üç yön | Seçildi (K14) |
 | 3. Çekirdek | Motor, depo, içerik denetimi, yapay zekâ katmanı | Gerekmez |
-| 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Bekleniyor |
+| 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Onaylandı |
 | 5. Arayüz ve içerik | Çalışan ekranlar, 30 görev | Metinler |
 | 6. Doğrulama | Testler, erişilebilirlik, gerçek anahtarlarla deneme, kullanıcı denemesi | localhost sürümü |
 | 7. Yayın | README, push, infra kaydı | Push |

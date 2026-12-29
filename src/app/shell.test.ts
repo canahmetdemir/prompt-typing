@@ -4,8 +4,8 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { resolveLang } from '../i18n/index.ts';
 import { updateNoticeVisible } from './notice.ts';
-import { href, internalTarget, matchRoute, routeKey, setLangParam, type LinkClick } from './route.ts';
-import { resolveTheme } from './theme.ts';
+import { href, internalTarget, matchRoute, routeKey, setLangParam, stepOf, type LinkClick } from './route.ts';
+import { resolveTheme, THEME_COLORS } from './theme.ts';
 
 describe('routing', () => {
   it.each([
@@ -13,6 +13,9 @@ describe('routing', () => {
     ['/warmup/late-parcel', 'warmup', { taskId: 'late-parcel' }],
     ['/task/late-parcel', 'task', { taskId: 'late-parcel' }],
     ['/attempt/abc', 'attempt', { id: 'abc' }],
+    ['/attempt/abc/mark', 'mark', { id: 'abc' }],
+    ['/attempt/abc/review/', 'review', { id: 'abc' }],
+    ['/attempt/abc/run', 'run', { id: 'abc' }],
   ])('matches %s', (path, name, params) => {
     expect(matchRoute(path, '')).toEqual({ name, params });
   });
@@ -53,6 +56,38 @@ describe('routing', () => {
     ]) {
       expect(internalTarget({ ...click, ...other }, here), JSON.stringify(other)).toBeNull();
     }
+  });
+});
+
+describe('step bar', () => {
+  it.each([
+    ['/task/a', 0], ['/attempt/1/mark', 1], ['/attempt/1', 2], ['/attempt/1/review', 2], ['/attempt/1/run', 2],
+  ])('%s is step %i', (path, current) => {
+    expect(stepOf(matchRoute(path, ''))?.current).toBe(current);
+  });
+
+  it('is absent outside a round', () => {
+    for (const path of ['/', '/warmup/a', '/history', '/settings', '/about', '/nope']) {
+      expect(stepOf(matchRoute(path, '')), path).toBeNull();
+    }
+  });
+
+  it('links back to marking, keeping the version', () => {
+    expect(stepOf(matchRoute('/attempt/1/run', '?v=2'))?.hrefs).toEqual([undefined, '/attempt/1/mark?v=2']);
+    expect(stepOf(matchRoute('/attempt/1/mark', ''))?.hrefs).toEqual([undefined, undefined]);
+  });
+});
+
+describe('theme colours', () => {
+  const read = (path: string) => readFileSync(resolve(import.meta.dirname, path), 'utf8');
+
+  it('match the ground token, the meta tags and the manifest', () => {
+    const tokens = read('../ui/tokens.css');
+    for (const color of Object.values(THEME_COLORS)) {
+      expect(tokens).toContain(`--ground: ${color};`);
+      expect(read('../../index.html')).toContain(`content="${color}"`);
+    }
+    expect(read('../../public/manifest.webmanifest')).toContain(THEME_COLORS.light);
   });
 });
 

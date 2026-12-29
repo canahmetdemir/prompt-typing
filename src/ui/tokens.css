@@ -1,0 +1,88 @@
+/* Ham renkler yalnızca burada durur. Parça ve konu renklerinin üstündeki yazı iki temada aynıdır. */
+:root {
+  --ground: #e6ebe8;
+  --sheet: #ffffff;
+  --ink: #15211b;
+  --muted: #4a5a51;
+  --line: #b9c6be;
+  --control-line: #74857b;
+  --soft: #eef2f0;
+  --alarm: #a3195b;
+  --hover-filter: brightness(0.95);
+
+  --on-colour: #15211b;
+  --white: #ffffff;
+  --on-colour-quiet: rgba(255, 255, 255, 0.92);
+  --danger: #a3195b;
+  --backdrop: rgba(8, 16, 12, 0.62);
+
+  --kind-goal: #d6f25e;
+  --kind-context: #9adbff;
+  --kind-result: #ffa9d4;
+  --kind-form: #ffbf73;
+  --kind-limits: #cdbbff;
+
+  --topic-message: #ffc22e;
+  --topic-learn: #ff7a59;
+  --topic-plan: #2bb89c;
+  --topic-work: #3f5ef0;
+  --topic-code: #4a1240;
+
+  --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Schibsted Grotesk', system-ui, sans-serif;
+
+  --text-body: 17px;
+  --text-lead: 19px;
+  --text-title-hero: clamp(52px, 8.6vw, 128px);
+  --text-title-xl: clamp(44px, 6.4vw, 96px);
+  --text-title-lg: clamp(42px, 5.8vw, 88px);
+  --text-title-md: clamp(40px, 5vw, 72px);
+  --text-prose: clamp(22px, 2.3vw, 33px);
+  --text-sentence: clamp(20px, 2.1vw, 30px);
+  --text-warmup: clamp(25px, 3.3vw, 47px);
+  --text-cell: clamp(18px, 1.5vw, 21px);
+
+  --radius-band: 30px;
+  --radius-tile: 24px;
+  --radius-cell: 22px;
+  --radius-chip: 18px;
+  --radius-button: 16px;
+  --radius-control: 14px;
+  --radius-step: 12px;
+  --radius-mark: 9px;
+
+  --gap-page: 14px;
+  --gap-sheet: 22px;
+  --pad-page: clamp(10px, 1.1vw, 16px);
+  --pad-surface: clamp(22px, 3vw, 44px);
+  --pad-band: clamp(24px, 3vw, 44px);
+  --control-height: 44px;
+  --page-max: 1600px;
+
+  --focus-colour: var(--ink);
+  --focus-width: 3px;
+}
+
+:root[data-theme='dark'] {
+  --ground: #0e1713;
+  --sheet: #1a2620;
+  --ink: #f0f6f2;
+  --muted: #aebfb5;
+  --line: #4a5c52;
+  --control-line: #7a8f83;
+  --soft: #25332c;
+  --alarm: #ffa9d4;
+  --hover-filter: brightness(1.12);
+}
+
+/* data-kind ve data-topic: ekranlar renk yazmadan --tone ve --on-tone kullanır. */
+[data-kind='goal'] { --tone: var(--kind-goal); --on-tone: var(--on-colour); }
+[data-kind='context'] { --tone: var(--kind-context); --on-tone: var(--on-colour); }
+[data-kind='result'] { --tone: var(--kind-result); --on-tone: var(--on-colour); }
+[data-kind='form'] { --tone: var(--kind-form); --on-tone: var(--on-colour); }
+[data-kind='limits'] { --tone: var(--kind-limits); --on-tone: var(--on-colour); }
+[data-topic='message'] { --tone: var(--topic-message); --on-tone: var(--on-colour); }
+[data-topic='learn'] { --tone: var(--topic-learn); --on-tone: var(--on-colour); }
+[data-topic='plan'] { --tone: var(--topic-plan); --on-tone: var(--on-colour); }
+[data-topic='work'] { --tone: var(--topic-work); --on-tone: var(--white); }
+[data-topic='code'] { --tone: var(--topic-code); --on-tone: var(--white); }
