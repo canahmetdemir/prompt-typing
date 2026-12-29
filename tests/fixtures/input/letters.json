@@ -1,0 +1,27 @@
+{
+  "id": "letters",
+  "os": "macOS",
+  "browser": "Chromium 150 (VS Code 1.151)",
+  "layout": "tr-q-mac",
+  "keyboard": "physical",
+  "target": "ıiİşğ",
+  "expectedTyped": "ıiİşğ",
+  "raw": [
+    {"type":"keydown","t":10137.4,"value":"","key":"ı","code":"KeyI","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":10139.2,"value":"","inputType":"insertText","isComposing":false,"data":"ı"},
+    {"type":"input","t":10140.3,"value":"ı","inputType":"insertText","isComposing":false,"data":"ı"},
+    {"type":"keydown","t":18221.1,"value":"ı","key":"i","code":"Quote","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":18222.3,"value":"ı","inputType":"insertText","isComposing":false,"data":"i"},
+    {"type":"input","t":18222.5,"value":"ıi","inputType":"insertText","isComposing":false,"data":"i"},
+    {"type":"keydown","t":19091.1,"value":"ıi","key":"Shift","code":"ShiftRight","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":true,"isComposing":false},
+    {"type":"keydown","t":19587.3,"value":"ıi","key":"İ","code":"Quote","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":true,"isComposing":false},
+    {"type":"beforeinput","t":19589,"value":"ıi","inputType":"insertText","isComposing":false,"data":"İ"},
+    {"type":"input","t":19589.3,"value":"ıiİ","inputType":"insertText","isComposing":false,"data":"İ"},
+    {"type":"keydown","t":20757.2,"value":"ıiİ","key":"ş","code":"Semicolon","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":20758.8,"value":"ıiİ","inputType":"insertText","isComposing":false,"data":"ş"},
+    {"type":"input","t":20759.1,"value":"ıiİş","inputType":"insertText","isComposing":false,"data":"ş"},
+    {"type":"keydown","t":22601.2,"value":"ıiİş","key":"ğ","code":"BracketLeft","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":22602.6,"value":"ıiİş","inputType":"insertText","isComposing":false,"data":"ğ"},
+    {"type":"input","t":22602.9,"value":"ıiİşğ","inputType":"insertText","isComposing":false,"data":"ğ"}
+  ]
+}

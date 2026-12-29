@@ -1,0 +1,85 @@
+{
+  "format": "prompt-typing",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-29T12:00:00.000Z",
+  "settings": {
+    "uiLang": "tr",
+    "textLang": null,
+    "theme": "system",
+    "topic": "any",
+    "skipWarmup": false,
+    "ai": { "provider": "anthropic", "model": "sample-model" }
+  },
+  "warmups": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "finishedAt": 1001,
+      "taskId": "late-parcel",
+      "taskRev": 1,
+      "textHash": "0123456789abcdef",
+      "lang": "tr",
+      "inputKind": "physical",
+      "analysis": {
+        "engineVersion": 1,
+        "durationMs": 1200,
+        "counts": {
+          "target": 2,
+          "correct": 2,
+          "residual": 0,
+          "erasedWrong": 0,
+          "erasedCorrect": 0,
+          "inserted": 2,
+          "deleteActions": 0
+        },
+        "netWpm": 10,
+        "rawWpm": 10,
+        "accuracy": 1,
+        "residualErrorRate": 0,
+        "correctedErrorRate": 0,
+        "rhythm": null,
+        "words": [{ "start": 0, "end": 2, "waitMs": null, "errorPositions": 0 }],
+        "coarseClock": false,
+        "issues": ["too-short", "too-brief"]
+      },
+      "ineligible": ["too-short", "too-brief", "repeat-text"]
+    }
+  ],
+  "attempts": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "startedAt": 2000,
+      "updatedAt": 3000,
+      "taskId": "late-parcel",
+      "taskRev": 1,
+      "lang": "en",
+      "draft": null,
+      "versions": [
+        {
+          "savedAt": 3000,
+          "text": "Write a short email.",
+          "stats": {
+            "firstKeyMs": 850.5,
+            "activeMs": 9000,
+            "typedChars": 20,
+            "pastedChars": 0,
+            "deletedChars": 3,
+            "pauses": [{ "at": 7, "ms": 2500 }]
+          },
+          "checked": ["goal"],
+          "review": {
+            "understood": "An email to a shop.",
+            "clear": ["The length"],
+            "missing": ["The dates"],
+            "tip": "Say when you ordered.",
+            "source": { "provider": "openai", "model": "sample-model", "at": 3100 }
+          },
+          "output": {
+            "text": "Hello,",
+            "truncated": true,
+            "source": { "provider": "google", "model": "sample-model", "at": 3200 }
+          }
+        }
+      ]
+    }
+  ]
+}

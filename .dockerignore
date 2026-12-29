@@ -1,0 +1,18 @@
+# Yalnızca derlemenin okuduğu dosyalar bağlama girer; .env ve benzerleri dışarıda kalır.
+*
+!package.json
+!package-lock.json
+!.npmrc
+!index.html
+!vite.config.ts
+!svelte.config.js
+!tsconfig*.json
+!src
+!public
+!content
+!scripts
+!Caddyfile
+src/content/generated
+**/.DS_Store
+**/._*
+**/.env*

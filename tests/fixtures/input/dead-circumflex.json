@@ -1,0 +1,26 @@
+{
+  "id": "dead-circumflex",
+  "os": "macOS",
+  "browser": "synthetic (macOS Chromium event order)",
+  "layout": "tr-q-mac",
+  "keyboard": "physical",
+  "target": "kâr",
+  "expectedTyped": "kâr",
+  "raw": [
+    {"type":"keydown","t":1000,"value":"","key":"k","code":"KeyK","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":1001.5,"value":"","inputType":"insertText","isComposing":false,"data":"k"},
+    {"type":"input","t":1001.8,"value":"k","inputType":"insertText","isComposing":false,"data":"k"},
+    {"type":"keydown","t":1250,"value":"k","key":"Shift","code":"ShiftRight","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":true,"isComposing":false},
+    {"type":"keydown","t":1420,"value":"k","key":"Dead","code":"Digit3","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":true,"isComposing":false},
+    {"type":"compositionstart","t":1422,"value":"k","data":""},
+    {"type":"beforeinput","t":1422.1,"value":"k","inputType":"insertCompositionText","isComposing":true,"data":"^"},
+    {"type":"input","t":1422.4,"value":"k^","inputType":"insertCompositionText","isComposing":true,"data":"^"},
+    {"type":"keydown","t":1760,"value":"k^","key":"â","code":"KeyA","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":true},
+    {"type":"beforeinput","t":1761.5,"value":"k^","inputType":"insertCompositionText","isComposing":true,"data":"â"},
+    {"type":"input","t":1761.8,"value":"kâ","inputType":"insertCompositionText","isComposing":true,"data":"â"},
+    {"type":"compositionend","t":1761.9,"value":"kâ","data":"â"},
+    {"type":"keydown","t":2100,"value":"kâ","key":"r","code":"KeyR","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":2101.4,"value":"kâ","inputType":"insertText","isComposing":false,"data":"r"},
+    {"type":"input","t":2101.7,"value":"kâr","inputType":"insertText","isComposing":false,"data":"r"}
+  ]
+}

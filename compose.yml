@@ -1,0 +1,16 @@
+# Yalnızca yerel deneme içindir; üretimde infra/ `expose` ile yayınlar.
+services:
+  prompt-typing:
+    build:
+      context: .
+      args:
+        # Metinler onaylanmadan build:release hata verir; onaydan sonra bu satır silinir.
+        BUILD_SCRIPT: build
+    image: prompt-typing:local
+    ports:
+      - "127.0.0.1:8088:80"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

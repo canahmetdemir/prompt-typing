@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Content check
+        run: npm run content
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run check-size
+
+      # İçerik onayı tamamlanana kadar imaj --release olmadan derlenir.
+      - name: Build image
+        run: docker build --build-arg BUILD_SCRIPT=build -t prompt-typing:ci .
+      - name: Start container
+        run: |
+          docker run -d --name prompt-typing -p 127.0.0.1:8088:80 prompt-typing:ci
+          curl --fail --silent --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8088/healthz
+      - name: End-to-end and accessibility tests
+        run: |
+          npx playwright install --with-deps chromium firefox webkit
+          npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure() && hashFiles('playwright-report/**') != ''
+        with:
+          name: playwright-report
+          path: playwright-report/

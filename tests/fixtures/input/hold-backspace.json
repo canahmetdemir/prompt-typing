@@ -1,0 +1,29 @@
+{
+  "id": "hold-backspace",
+  "os": "macOS",
+  "browser": "Chromium 150 (VS Code 1.151)",
+  "layout": "tr-q-mac",
+  "keyboard": "physical",
+  "target": "silinecek uzun bir deneme metni",
+  "expectedTyped": "",
+  "raw": [
+    {"type":"keydown","t":2591.5,"value":"silinecek uzun bir deneme metni","key":"Alt","code":"AltLeft","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"keydown","t":2802.3,"value":"silinecek uzun bir deneme metni","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":2804,"value":"silinecek uzun bir deneme metni","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"input","t":2804.3,"value":"silinecek uzun bir deneme ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"keydown","t":2997.3,"value":"silinecek uzun bir deneme ","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3000.6,"value":"silinecek uzun bir deneme ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"input","t":3001,"value":"silinecek uzun bir ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"keydown","t":3177,"value":"silinecek uzun bir ","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3178.3,"value":"silinecek uzun bir ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"input","t":3178.5,"value":"silinecek uzun ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"keydown","t":3342.3,"value":"silinecek uzun ","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3344.2,"value":"silinecek uzun ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"input","t":3344.4,"value":"silinecek ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"keydown","t":3521.9,"value":"silinecek ","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3523.3,"value":"silinecek ","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"input","t":3523.6,"value":"","inputType":"deleteWordBackward","isComposing":false,"data":null},
+    {"type":"keydown","t":3702.4,"value":"","key":"Backspace","code":"Backspace","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3704,"value":"","inputType":"deleteWordBackward","isComposing":false,"data":null}
+  ]
+}

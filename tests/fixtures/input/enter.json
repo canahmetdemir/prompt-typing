@@ -1,0 +1,22 @@
+{
+  "id": "enter",
+  "os": "macOS",
+  "browser": "Chromium 150 (VS Code 1.151)",
+  "layout": "tr-q-mac",
+  "keyboard": "physical",
+  "target": "a\nb",
+  "expectedTyped": "a\nb",
+  "raw": [
+    {"type":"keydown","t":925.1,"value":"","key":"a","code":"KeyA","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":926.6,"value":"","inputType":"insertText","isComposing":false,"data":"a"},
+    {"type":"input","t":926.9,"value":"a","inputType":"insertText","isComposing":false,"data":"a"},
+    {"type":"keydown","t":1510.8,"value":"a","key":"Alt","code":"AltLeft","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"keydown","t":2066,"value":"a","key":"Enter","code":"Enter","repeat":false,"altGraph":false,"ctrl":false,"alt":true,"meta":false,"shift":false,"isComposing":false},
+    {"type":"keydown","t":3176,"value":"a","key":"Enter","code":"Enter","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3178.8,"value":"a","inputType":"insertLineBreak","isComposing":false,"data":null},
+    {"type":"input","t":3180,"value":"a\n","inputType":"insertLineBreak","isComposing":false,"data":null},
+    {"type":"keydown","t":3595.9,"value":"a\n","key":"b","code":"KeyB","repeat":false,"altGraph":false,"ctrl":false,"alt":false,"meta":false,"shift":false,"isComposing":false},
+    {"type":"beforeinput","t":3597.4,"value":"a\n","inputType":"insertText","isComposing":false,"data":"b"},
+    {"type":"input","t":3597.8,"value":"a\nb","inputType":"insertText","isComposing":false,"data":"b"}
+  ]
+}

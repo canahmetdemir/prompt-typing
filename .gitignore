@@ -20,3 +20,9 @@ coverage/
 .DS_Store
 ._*
 *.swp
+
+# Üretilen içerik ve test raporları
+src/content/generated/
+playwright-report/
+test-results/
+*.tsbuildinfo
