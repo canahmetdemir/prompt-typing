@@ -50,6 +50,7 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 | K16 | Görev ile karşılaştırma arasında işaretleme adımı var; boş bırakılabilir | Anahtarsız kullanıcı da neyi söylemediğini kendi görür | Can |
 | K17 | NVIDIA, OpenRouter, Groq, Mistral ve kendi sunucun (vLLM, Ollama) da bağlanabilir | Daha çok anahtar kaynağı | Can |
 | K18 | NVIDIA yalnızca uygulamayı kendi bilgisayarında çalıştıranlara açık, yayındaki sitede kapalı | NVIDIA tarayıcıdan doğrudan çağrılamıyor; ziyaretçinin anahtarı VPS'ten geçmesin | Can |
+| K19 | GitHub'da CI yok; kontroller push'tan önce yerelde `npm run check` ile koşar | Bu ölçekte yerel kontrol yeterli | Can |
 
 "Varsayılan" kararlar Can itiraz ederse değişir.
 
@@ -145,6 +146,6 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 | 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Onaylandı |
 | 5. Arayüz ve içerik | Çalışan ekranlar, 30 görev | Onaylandı |
 | 6. Doğrulama | Testler, erişilebilirlik, gerçek anahtarlarla deneme, kullanıcı denemesi | localhost sürümü denendi |
-| 7. Yayın | README, push, infra kaydı | Bekleniyor |
+| 7. Yayın | README, push, infra kaydı | GitHub tamam, VPS yayını bekleniyor |
 
 Commit'ler yerelde birikir; push yalnızca sonda ve onayla yapılır.

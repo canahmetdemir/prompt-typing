@@ -55,11 +55,12 @@ For development you need Node.js 24:
 ```sh
 npm ci
 npm run dev                  # http://localhost:5173
-npm run typecheck && npm run lint && npm test
-npm run test:e2e             # against the container on port 8088
+npm run check                # all checks, then browser tests against the container
+npm run test:e2e             # browser tests only, Firefox included
+docker compose down          # stop the container the checks leave running
 ```
 
-The browser tests need `npx playwright install` once.
+The browser tests need `npx playwright install` once. Run `npm run check` before pushing; there is no hosted CI.
 
 ## How it is built
 
@@ -67,7 +68,7 @@ Svelte 5, TypeScript and Vite, served as static files by a single read-only Cadd
 
 - **Your data stays with you.** Attempts and results live in the browser (IndexedDB). You can export, import or delete them.
 - **Works offline** after the first visit, except for the AI step.
-- **Light.** The first load is under 60 KB of compressed JavaScript, checked in CI. Fonts are bundled; there are no third-party scripts.
+- **Light.** The first load is under 60 KB of compressed JavaScript, enforced by `npm run check`. Fonts are bundled; there are no third-party scripts.
 - **Tested** with unit tests and with browser and accessibility checks in Chromium, Firefox and WebKit.
 
 ```text

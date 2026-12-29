@@ -20,7 +20,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --pass-with-no-tests",
-    "check-size": "node scripts/check-size.ts"
+    "check-size": "node scripts/check-size.ts",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build:release && npm run check-size && docker compose up -d --build --wait && npm run test:e2e -- --project=chromium --project=webkit"
   },
   "dependencies": {
     "idb": "8.0.4",

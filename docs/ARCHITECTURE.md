@@ -138,7 +138,7 @@ Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiy
 
 - Tek Caddy container'ı, salt okunur dosya sistemi, root olmayan kullanıcı, `/healthz`.
 - CSP: `script-src 'self'`, `connect-src 'self'`, sağlayıcıların adresleri ve yerel makine. Başka dış kaynak yoktur.
-- Her adımda: tür denetimi, lint, birim testleri, içerik denetimi, derleme, paket boyutu. Uçtan uca testler üç tarayıcı motorunda; yapay zekâ istekleri testte sahte yanıtla karşılanır, gerçek anahtar repoya veya CI'a girmez.
+- Push'tan önce `npm run check` yerelde koşar; GitHub'da CI yoktur (K19). Sırasıyla: tür denetimi, lint, birim testleri, içerik denetimi, derleme, paket boyutu. Ardından container'a karşı uçtan uca testler Chromium ve WebKit'te; Firefox `npm run test:e2e` ile. Yapay zekâ istekleri testte sahte yanıtla karşılanır, gerçek anahtar repoya girmez.
 
 ## 10. İş paketleri
 
