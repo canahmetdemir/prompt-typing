@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Aklında bir uygulama var
 title.en: You have an idea for an app
 summary.tr: İlk sürümü küçük tut

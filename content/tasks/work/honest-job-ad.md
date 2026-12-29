@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: İlana kimse başvurmuyor
 title.en: Nobody answers your job ad
 summary.tr: Kafen için dürüst bir ilan yaz

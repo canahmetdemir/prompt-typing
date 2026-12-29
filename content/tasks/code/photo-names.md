@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Dört bin fotoğraf, anlamsız adlar
 title.en: Four thousand nameless photos
 summary.tr: Bir betikle tarihe göre düzenle

@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Yirmi slaytın var, beş dakikan var
 title.en: Twenty slides, five minutes
 summary.tr: Sunumu kesmeden önce karar ver

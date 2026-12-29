@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Öğretmenine hiç teşekkür etmedin
 title.en: The teacher you never thanked
 summary.tr: Yıllar sonra içten bir mektup yaz

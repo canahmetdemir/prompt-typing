@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Notların darmadağın
 title.en: Your notes are a mess
 summary.tr: Toplantıyı yöneticine özetle

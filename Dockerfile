@@ -4,9 +4,8 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-# İçerik onayı tamamlanana kadar build:release bilerek hata verir; o zamana dek --build-arg BUILD_SCRIPT=build.
-ARG BUILD_SCRIPT=build:release
-RUN npm run "$BUILD_SCRIPT"
+# Onaylanmamış görev varsa derleme durur.
+RUN npm run build:release
 
 FROM caddy:2.11.9-alpine
 COPY Caddyfile /etc/caddy/Caddyfile

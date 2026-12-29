@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Lamban on gündür yolda
 title.en: Ten days waiting for a lamp
 summary.tr: Sessiz kalan mağazaya yaz

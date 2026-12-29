@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Yine mi makarna?
 title.en: Pasta again?
 summary.tr: Haftanın akşam yemeklerini çöz

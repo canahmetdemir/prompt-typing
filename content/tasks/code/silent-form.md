@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Form telefonda sessiz kalıyor
 title.en: The form goes silent on phones
 summary.tr: Görünümü bozmadan düzelttir

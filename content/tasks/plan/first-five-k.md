@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Merdivende nefesin kesiliyor
 title.en: Out of breath on the stairs
 summary.tr: Koşmaya yeniden, yavaşça başla

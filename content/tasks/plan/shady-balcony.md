@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Balkonda her şey soluyor
 title.en: Everything dies on your balcony
 summary.tr: Az güneşle yeşil bir köşe

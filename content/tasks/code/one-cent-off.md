@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Toplam hep bir kuruş eksik
 title.en: The total is always a cent off
 summary.tr: Küçük farkın kaynağını buldur

@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: İki kredi, ikisi de cazip
 title.en: Two loans, both tempting
 summary.tr: Hangisi sana daha pahalıya gelir?

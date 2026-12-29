@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Spor salonu seni bırakmıyor
 title.en: The gym won't let you go
 summary.tr: Üyeliğini yazıyla iptal et

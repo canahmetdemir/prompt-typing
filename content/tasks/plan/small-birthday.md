@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Doğum günü cumartesi, plan yok
 title.en: Party on Saturday, no plan yet
 summary.tr: On çocuk, küçük bir salon

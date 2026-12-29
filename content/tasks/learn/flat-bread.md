@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Ekmeğin yine kabarmadı
 title.en: Your bread came out flat, again
 summary.tr: Üçüncü deneme de taş gibi

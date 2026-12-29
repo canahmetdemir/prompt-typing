@@ -1,6 +1,6 @@
 # Prompt Typing: proje dokümanı
 
-Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçildi, ayrıntılı ekranlar onaylandı. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
+Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçildi, ekranlar ve görev metinleri onaylandı. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
 
 ## 1. Ürün
 
@@ -143,8 +143,8 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 | 2. Görsel yön | Tuvalde üç yön | Seçildi (K14) |
 | 3. Çekirdek | Motor, depo, içerik denetimi, yapay zekâ katmanı | Gerekmez |
 | 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Onaylandı |
-| 5. Arayüz ve içerik | Çalışan ekranlar, 30 görev | Metinler |
-| 6. Doğrulama | Testler, erişilebilirlik, gerçek anahtarlarla deneme, kullanıcı denemesi | localhost sürümü |
-| 7. Yayın | README, push, infra kaydı | Push |
+| 5. Arayüz ve içerik | Çalışan ekranlar, 30 görev | Onaylandı |
+| 6. Doğrulama | Testler, erişilebilirlik, gerçek anahtarlarla deneme, kullanıcı denemesi | localhost sürümü denendi |
+| 7. Yayın | README, push, infra kaydı | Bekleniyor |
 
 Commit'ler yerelde birikir; push yalnızca sonda ve onayla yapılır.

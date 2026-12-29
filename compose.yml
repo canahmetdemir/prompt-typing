@@ -3,9 +3,6 @@ services:
   prompt-typing:
     build:
       context: .
-      args:
-        # Metinler onaylanmadan build:release hata verir; onaydan sonra bu satır silinir.
-        BUILD_SCRIPT: build
     image: prompt-typing:local
     ports:
       - "127.0.0.1:8088:80"

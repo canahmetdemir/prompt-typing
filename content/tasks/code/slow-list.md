@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Liste uzadıkça sayfa ağırlaşıyor
 title.en: The longer the list, the slower
 summary.tr: On saniyelik bekleyişi çöz

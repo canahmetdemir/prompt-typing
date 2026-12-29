@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Proje iki hafta kayacak
 title.en: The project will slip two weeks
 summary.tr: Kötü haberi müşteriye sen ver

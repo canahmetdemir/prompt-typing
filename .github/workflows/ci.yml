@@ -25,9 +25,8 @@ jobs:
       - run: npm run build
       - run: npm run check-size
 
-      # İçerik onayı tamamlanana kadar imaj --release olmadan derlenir.
       - name: Build image
-        run: docker build --build-arg BUILD_SCRIPT=build -t prompt-typing:ci .
+        run: docker build -t prompt-typing:ci .
       - name: Start container
         run: |
           docker run -d --name prompt-typing -p 127.0.0.1:8088:80 prompt-typing:ci

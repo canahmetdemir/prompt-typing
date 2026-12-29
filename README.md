@@ -1,48 +1,88 @@
 # Prompt Typing
 
-Practice telling an AI what you want, in your own words.
+Practise telling an AI what you want, in your own words.
 
-You get an everyday situation, write a prompt for it, and compare it with a good example. A short warm-up lets you type an example from the same topic first. If you like, connect your own Claude, OpenAI, Gemini, NVIDIA, OpenRouter, Groq or Mistral API key, or your own OpenAI-compatible server (vLLM, Ollama, LM Studio), to get comments on your prompt or to run it and see what the model returns.
+You get an everyday situation, write a prompt for it, mark what each sentence does, and see what you forgot to say next to a good example. No account, no backend, no API key needed. The interface and all 30 tasks are in English and Turkish.
 
-> Work in progress. The core is being built; the screens are not finished yet.
+![Comparing your own prompt with an example, part by part. The missing part is shown as a dashed box.](docs/images/compare.png)
 
-## How it works
+## A round
 
-- **No backend and no account.** The app is static files. Results stay in your browser. The one exception to "static only" is an optional relay for NVIDIA, which does not allow browser calls: those requests (key and text) pass through the web server without being stored or logged. It is off by default and meant for running the app on your own computer; `compose.yml` turns it on.
-- **Works without an API key.** Comparison, the checklist and typing statistics never need one. You can also copy a review request into the chat app you already use.
-- **Your key, your provider.** With a key, the browser calls the provider directly and only when you press a button. The key is forgotten when the tab closes unless you choose to keep it on the device. Use a separate key with a spending limit.
-- **Comments, not scores.** There is no single correct prompt.
+1. **Warm up (optional).** Type a good example from the same topic. You get speed, accuracy, rhythm and the words you hesitated on.
+2. **Write.** Read a real-life situation and write your own prompt. Drafts are saved as you type.
+3. **Mark.** Give each sentence a colour: what to do, situation, result you want, tone and form, limits.
+4. **Compare.** Your prompt and an example side by side, split into the same parts. A part you did not mark stays empty.
+5. **Ask an AI (optional).** Get comments, revise, then run both versions and see how the answer changes.
 
-The interface and the tasks are in Turkish and English.
+![Marking sentences by what they say](docs/images/mark.png)
 
-## Development
+There are no scores. Many different prompts can do the same job, and models would grade the same text differently, so the app shows comments and examples instead of a number.
 
-Requires Node.js 24.
+## Bring your own AI
 
-```sh
-npm ci
-npm run dev        # http://localhost:5173
-npm run typecheck && npm run lint && npm test
-```
+Everything except the last step works without a key. You can also copy the review text into the chat app you already use.
 
-Run the production container locally:
+| Source | How it connects |
+| :--- | :--- |
+| Claude, OpenAI, Gemini, OpenRouter, Groq, Mistral | Your key, straight from your browser |
+| vLLM, Ollama, LM Studio or another OpenAI-compatible server | Its address; a key is optional |
+| NVIDIA | Your key, only when you run the app on your own computer |
+
+- Requests are sent only when you press a button, and the provider bills your account.
+- The key is forgotten when the tab closes unless you choose to keep it on the device. It is never written to exports or URLs.
+- A key stored in a browser can never be completely safe. Use a separate key with a spending limit.
+
+NVIDIA does not accept calls from browsers, so the web server has to pass them on. This relay stores nothing, is off by default, and is turned on only by the local `compose.yml` (`NVIDIA_RELAY=on`).
+
+## Run it
+
+With Docker:
 
 ```sh
 docker compose up --build    # http://127.0.0.1:8088
 ```
 
-NVIDIA is offered only when the container has `NVIDIA_RELAY=on` (set in `compose.yml`, left unset in production).
-
-By default the app may only reach your own server on `localhost` or `127.0.0.1`. To allow another address, add it to the content security policy:
+The page may reach your own AI server on `localhost` or `127.0.0.1`. To allow another address, add it to the content security policy:
 
 ```sh
 EXTRA_CONNECT_SRC="http://192.168.1.20:8000" docker compose up --build
 ```
 
-The server has to allow requests from the page's origin (CORS). vLLM does by default; Ollama needs `OLLAMA_ORIGINS` when the page is not served from localhost.
+That server must allow requests from the page's origin (CORS). vLLM does by default; Ollama may need `OLLAMA_ORIGINS`.
 
-Built with Svelte 5, TypeScript and Vite, served by Caddy. Design notes are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (Turkish).
+For development you need Node.js 24:
+
+```sh
+npm ci
+npm run dev                  # http://localhost:5173
+npm run typecheck && npm run lint && npm test
+npm run test:e2e             # against the container on port 8088
+```
+
+The browser tests need `npx playwright install` once.
+
+## How it is built
+
+Svelte 5, TypeScript and Vite, served as static files by a single read-only Caddy container.
+
+- **Your data stays with you.** Attempts and results live in the browser (IndexedDB). You can export, import or delete them.
+- **Works offline** after the first visit, except for the AI step.
+- **Light.** The first load is under 60 KB of compressed JavaScript, checked in CI. Fonts are bundled; there are no third-party scripts.
+- **Tested** with unit tests and with browser and accessibility checks in Chromium, Firefox and WebKit.
+
+```text
+content/tasks/     the 30 practice tasks, one Markdown file each, both languages
+src/engine/        typing measurement for the warm-up
+src/domain/        sentence splitting, marks, task selection, history
+src/ai/            provider adapters, key storage, review prompt
+src/connect/       connecting a provider
+src/ui/            design tokens and shared components
+src/features/      the screens
+docs/              project and architecture notes (Turkish)
+```
+
+To add a task, copy a file in `content/tasks/<topic>/`; `npm run content` checks its format, length and wording. The format is described in section 7 of [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Licence
 
-Code: [MIT](LICENSE). Tasks and example prompts: [CC BY 4.0](content/LICENSE.md).
+Code: [MIT](LICENSE). Tasks and example prompts: [CC BY 4.0](content/LICENSE.md). Fonts: Bricolage Grotesque and Schibsted Grotesk, SIL Open Font License.

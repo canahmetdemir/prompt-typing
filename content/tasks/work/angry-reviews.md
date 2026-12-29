@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Yüz yorum, tek bir soru
 title.en: A hundred reviews, one question
 summary.tr: Müşteriler en çok neye kızıyor?

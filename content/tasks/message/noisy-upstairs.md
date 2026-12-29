@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Üst katta gece yarısı mobilya
 title.en: Furniture at midnight upstairs
 summary.tr: Komşuna kırmadan bir not bırak

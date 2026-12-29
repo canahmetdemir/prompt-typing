@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Herkes enflasyondan bahsediyor
 title.en: Everyone is talking inflation
 summary.tr: Sofrada sen de söz söyle

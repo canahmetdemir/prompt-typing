@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Çocuğun kesirlere küstü
 title.en: Your child hates fractions
 summary.tr: Akşam yemeğinde anlatmanın yolunu bul

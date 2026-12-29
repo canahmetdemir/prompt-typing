@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Yarın iş görüşmen var
 title.en: Job interview tomorrow
 summary.tr: Zor soruları bu akşam duy

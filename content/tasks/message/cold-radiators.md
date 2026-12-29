@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Kombi bozuk, ev sahibi oyalıyor
 title.en: Cold flat, slow landlord
 summary.tr: Tamir için net bir tarih iste

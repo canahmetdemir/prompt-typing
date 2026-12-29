@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Üç hafta sonra taşınıyorsun
 title.en: You move in three weeks
 summary.tr: Koliler boş, liste yok

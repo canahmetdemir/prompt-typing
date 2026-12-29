@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Yağmurlu bir hafta sonu
 title.en: A rainy weekend away
 summary.tr: İki çocukla, arabasız

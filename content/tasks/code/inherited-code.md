@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Kodu yazan kişi işten ayrıldı
 title.en: The person who wrote it has left
 summary.tr: Dokunmadan önce anlamaya çalış

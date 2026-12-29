@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Sınava bir hafta kaldı
 title.en: One week until the exam
 summary.tr: On konudan yedisi eksik

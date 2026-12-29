@@ -146,14 +146,14 @@ Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiy
 | :--- | :--- | :--- |
 | A1 Yazma çekirdeği | `engine`, `input`, `surface`, `domain` | Bitti |
 | A2 Depo ve kabuk | `storage`, `content`, `scripts/content`, `app`, CSP | Bitti |
-| A3 Yapay zekâ katmanı | `ai` | Bitti; gerçek anahtarla denenmedi |
+| A3 Yapay zekâ katmanı | `ai` | Bitti |
 | A4 Görsel sistem | `ui`: token'lar, yazı tipleri, çizimler, ortak bileşenler; `connect`; kabuk | Bitti |
 | A5 Ekranlar | `features/*` | Bitti |
-| A6 İçerik | 30 görev, iki dil | Taslaklar yazıldı; Can'ın okuması gerekir |
-| A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | Sürüyor; Chromium ve WebKit testleri geçiyor |
+| A6 İçerik | 30 görev, iki dil | Bitti; metinler onaylandı |
+| A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | Bitti; Gemini gerçek anahtarla denendi |
 
 ## 11. Henüz bilinmeyenler
 
-- Geçerli anahtarla hiçbir istek denenmedi; akış biçimi ve hata gövdeleri gerçek hesapla doğrulanacak.
-- Safari, Firefox, Windows, Linux ve mobil klavyelerde ısınma girdisi elle denenmedi.
-- Yorumların Türkçe metinde ne kadar yararlı olduğu bilinmiyor; içerik hazır olunca birkaç sağlayıcıyla örnek üzerinden bakılacak.
+- Geçerli anahtarla yalnızca Gemini denendi; diğer sağlayıcıların akış biçimi ve hata gövdeleri belgelere ve geçersiz anahtarlı isteklere dayanıyor.
+- Otomatik testler üç motorda geçiyor; Safari, Firefox, Windows, Linux ve mobil klavyelerde ısınma girdisi elle denenmedi.
+- Yorumların Türkçe metinde ne kadar yararlı olduğu bilinmiyor; birkaç sağlayıcıyla örnek üzerinden bakılacak.

@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: Düğün var, gidemiyorsun
 title.en: A wedding you can't make
 summary.tr: Yakın bir arkadaşına hayır de

@@ -1,6 +1,6 @@
 ---
 rev: 1
-status: draft
+status: approved
 title.tr: İlk kez ev kiralıyorsun
 title.en: Your first lease
 summary.tr: Sözleşmeyi imzadan önce anla
