@@ -2,14 +2,21 @@
   import type { Topic } from '../contracts/base.ts';
   import TopicArt from './TopicArt.svelte';
 
-  interface Props { topic: Topic; title: string; summary: string; href: string }
-  const { topic, title, summary, href }: Props = $props();
+  interface Props {
+    topic: Topic; title: string; summary: string; href: string;
+    /** Başlık ve özet arayüzden başka dildeyse. */
+    lang?: string;
+    /** Özetin altında kısa durum notu. */
+    note?: string;
+  }
+  const { topic, title, summary, href, lang, note }: Props = $props();
 </script>
 
 <a class="toned" data-topic={topic} {href}>
   <span class="text">
-    <strong>{title}</strong>
-    <span>{summary}</span>
+    <strong {lang}>{title}</strong>
+    <span {lang}>{summary}</span>
+    {#if note}<span class="note">{note}</span>{/if}
   </span>
   <span class="art"><TopicArt {topic} /></span>
 </a>
@@ -43,6 +50,13 @@
     font-family: var(--font-display);
     font-size: 27px;
     line-height: 1.05;
+  }
+
+  .note {
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
 
   .art {

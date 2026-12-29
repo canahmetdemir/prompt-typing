@@ -125,7 +125,7 @@
   });
 </script>
 
-<div class="surface">
+<div class={['surface', { away }]}>
   <div class="description" id={descriptionId}>
     <p translate="no">{target}</p>
   </div>
@@ -166,29 +166,32 @@
     white-space: pre-wrap;
   }
 
-  /* Geri dönüş değerleri yalnızca token'sız yüzey okunmaz kalmasın diye. */
+  /* Pencere tam satır yüksekliğine yuvarlanır; yarım satır görünmez. */
   .view {
     overflow: clip;
-    font-size: var(--type-size, 1.375rem);
-    line-height: var(--type-line, 1.8);
-    max-height: calc(var(--type-line, 1.8) * 5em);
+    font-size: var(--text-warmup);
+    line-height: 1.5;
+    max-height: max(round(down, 58vh, 1.5em), 4.5em);
   }
 
   .layer {
     position: relative;
-    transition: transform var(--motion-base, 0ms);
+    transition: transform 120ms ease-out;
   }
 
   .text {
-    font-family: var(--font-ui, system-ui, sans-serif);
+    max-width: 31em;
+    font-family: var(--font-ui);
+    font-weight: 500;
     font-variant-ligatures: none;
     font-kerning: none;
+    letter-spacing: -0.015em;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    color: var(--type-pending, CanvasText);
+    color: var(--ink);
   }
 
-  .line { min-height: calc(var(--type-line, 1.8) * 1em); }
+  .line { min-height: 1.5em; }
 
   .line + .line { margin-top: 0.4em; }
 
@@ -203,24 +206,26 @@
     z-index: 1;
   }
 
-  .newline { color: var(--color-text-muted, GrayText); }
-  .cell:global([data-s='correct']) { color: var(--type-correct, GrayText); }
+  .newline { color: var(--muted); }
+  .cell:global([data-s='correct']) { color: var(--muted); }
+
+  /* İmleç bloğunun rengi iki temada aynı olduğu için üstündeki yazı da aynıdır. */
+  .surface:not(.away) .cell:global([data-cur]) { color: var(--on-colour); }
 
   .cell:global([data-s='wrong']) {
-    color: var(--type-wrong, currentColor);
-    background-color: var(--type-wrong-bg, transparent);
-    text-decoration: underline wavy 2px;
-    text-underline-offset: 0.22em;
+    color: var(--alarm);
+    text-decoration: underline wavy 3px;
+    text-underline-offset: 0.18em;
     text-decoration-skip-ink: none;
   }
 
-  .cell:global([data-s='skipped']) { color: var(--type-skipped, currentColor); }
+  .cell:global([data-s='skipped']) { color: var(--alarm); }
 
   .cell:global([data-s='skipped'])::before {
     content: '';
     position: absolute;
     inset: 0.06em 0;
-    outline: 2px dashed var(--type-skipped, currentColor);
+    outline: 2px dashed var(--alarm);
     outline-offset: -1px;
   }
 
@@ -230,43 +235,51 @@
     position: absolute;
     top: -0.6em;
     left: -1.5px;
-    border-left: 3px solid var(--type-extra, currentColor);
+    border-left: 3px solid var(--alarm);
     padding: 0 0.2em;
-    font: 650 0.45em/1.2 var(--font-ui, system-ui, sans-serif);
+    font: 700 0.45em/1.2 var(--font-ui);
     white-space: pre;
-    color: var(--type-extra, CanvasText);
-    background-color: var(--color-bg, Canvas);
+    color: var(--alarm);
+    background-color: var(--sheet);
   }
 
   .caret {
     position: absolute;
     left: 0;
     top: 0;
-    box-sizing: border-box;
-    border-bottom: 4px solid var(--type-caret, currentColor);
-    background-color: var(--type-caret-bg, transparent);
     pointer-events: none;
   }
 
-  /* Ölü tuş bekliyor: ortası kesik alt çizgi ve bekleyen karakter. */
-  .caret[data-mode='dead'] {
-    border-bottom-color: transparent;
-    background-image: linear-gradient(
-      90deg,
-      var(--type-caret, currentColor) 34%,
-      transparent 0 66%,
-      var(--type-caret, currentColor) 0
-    );
+  /* Satırdan kısa blok: yalnızca harfin arkası boyanır. */
+  .caret::before {
+    content: '';
+    position: absolute;
+    inset: 0.16em 0;
+    border-radius: 5px;
+    background-color: var(--kind-goal);
+    box-shadow: inset 0 -0.13em 0 var(--ink);
+  }
+
+  /* Ölü tuş bekliyor: dolgu yok, ortası kesik alt çizgi ve bekleyen karakter. */
+  .caret[data-mode='dead']::before {
+    background-color: transparent;
+    box-shadow: none;
+    background-image: linear-gradient(90deg, var(--ink) 34%, transparent 0 66%, var(--ink) 0);
     background-position: 0 100%;
     background-size: 100% 4px;
     background-repeat: no-repeat;
-    background-origin: border-box;
   }
 
   /* Odak dışarıda: dolgusuz, kesik çerçeve. */
-  .caret[data-mode='away'] {
-    border: 2px dashed var(--type-caret, currentColor);
+  .caret[data-mode='away']::before {
+    box-sizing: border-box;
+    border: 2px dashed var(--ink);
     background-color: transparent;
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .caret::before { border-bottom: 4px solid CanvasText; }
   }
 
   .pending {
@@ -275,9 +288,9 @@
     top: 0;
     left: 50%;
     transform: translateX(-50%);
-    font: 750 1em/1 var(--font-ui, system-ui, sans-serif);
+    font: 750 1em/1 var(--font-ui);
     white-space: pre;
-    color: var(--color-text, CanvasText);
+    color: var(--ink);
   }
 
   @media (prefers-reduced-motion: reduce) {

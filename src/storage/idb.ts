@@ -37,6 +37,12 @@ function open(): Promise<IDBPDatabase<Schema>> {
   }).then((opened) => (db = opened));
 }
 
+/** Sekme hemen kapanırsa yazma kaybolmasın: isteğin yanıtı beklenmeden işlem tamamlanmaya gönderilir. */
+async function commitNow(tx: Write, request: Promise<unknown>): Promise<void> {
+  tx.commit();
+  await request;
+}
+
 export async function openIdbStore(): Promise<AppStore & { close(): void }> {
   const db = await open();
 
@@ -71,9 +77,9 @@ export async function openIdbStore(): Promise<AppStore & { close(): void }> {
   return {
     close: () => db.close(),
 
-    saveWarmup: (result) => write(['warmups'], async (tx) => void (await tx.objectStore('warmups').put(result))),
+    saveWarmup: (result) => write(['warmups'], (tx) => commitNow(tx, tx.objectStore('warmups').put(result))),
     listWarmups: () => read(async () => (await db.getAll('warmups')).sort(newestWarmup)),
-    saveAttempt: (attempt) => write(['attempts'], async (tx) => void (await tx.objectStore('attempts').put(attempt))),
+    saveAttempt: (attempt) => write(['attempts'], (tx) => commitNow(tx, tx.objectStore('attempts').put(attempt))),
     getAttempt: (id) => read(async () => (await db.get('attempts', id)) ?? null),
     listAttempts: () => read(async () => (await db.getAll('attempts')).sort(newestAttempt)),
     deleteAttempt: (id) => write(['attempts'], (tx) => tx.objectStore('attempts').delete(id)),

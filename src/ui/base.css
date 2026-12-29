@@ -204,7 +204,9 @@ main[tabindex='-1']:focus {
   letter-spacing: -0.015em;
 }
 
+/* Odak imleçten bellidir; saydam çerçeve yüksek karşıtlık kipinde görünür olur. */
 .writing:focus-visible {
+  outline-color: transparent;
   outline-offset: 10px;
 }
 
@@ -252,6 +254,6 @@ main[tabindex='-1']:focus {
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
-    transition-duration: 0.001ms !important;
+    transition: none !important;
   }
 }

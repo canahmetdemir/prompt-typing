@@ -4,13 +4,14 @@
   import { kindLabels } from './labels.ts';
 
   // <ul class="tiles"> içinde kullanılır.
-  const { kind, hint }: { kind: PointKind; hint: string } = $props();
+  // lang: ipucu arayüzden farklı dildeyse.
+  const { kind, hint, lang }: { kind: PointKind; hint: string; lang?: string } = $props();
   const names = $derived(pick(kindLabels));
 </script>
 
 <li class="toned" data-kind={kind}>
   <strong>{names[kind]}</strong>
-  <span>{hint}</span>
+  <span {lang}>{hint}</span>
 </li>
 
 <style>

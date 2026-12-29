@@ -136,9 +136,9 @@ Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiy
 | A2 Depo ve kabuk | `storage`, `content`, `scripts/content`, `app`, CSP | Bitti |
 | A3 Yapay zekâ katmanı | `ai` | Bitti; gerçek anahtarla denenmedi |
 | A4 Görsel sistem | `ui`: token'lar, yazı tipleri, çizimler, ortak bileşenler; `connect`; kabuk | Bitti |
-| A5 Ekranlar | `features/*` | Sürüyor |
-| A6 İçerik | 30 görev, iki dil | Can'ın okuması gerekir |
-| A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | A5'ten sonra |
+| A5 Ekranlar | `features/*` | Bitti |
+| A6 İçerik | 30 görev, iki dil | Taslaklar yazıldı; Can'ın okuması gerekir |
+| A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | Sürüyor; Chromium ve WebKit testleri geçiyor |
 
 ## 11. Henüz bilinmeyenler
 

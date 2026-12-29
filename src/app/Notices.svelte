@@ -53,7 +53,8 @@
 </div>
 
 <style>
-  div:empty {
-    display: none;
+  /* Boşken yer kaplamaz ama canlı bölge olarak erişilebilir kalır. */
+  div:not(:has(:global(*))) {
+    position: absolute;
   }
 </style>
