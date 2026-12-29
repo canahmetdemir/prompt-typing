@@ -1,7 +1,12 @@
+import type { TextPath } from '../../connect/index.ts';
 import { defineMessages } from '../../i18n/index.ts';
 import type { Finding } from './run.ts';
 
 type Name = { name: string };
+/** free: kendi sunucusu; ücretten söz edilmez. */
+type Free = { free: boolean };
+type Sent = { name: string; path: TextPath; server: string };
+type Writer = { name: string; model: string; own: boolean };
 
 export const headlines = defineMessages<Record<Exclude<Finding, 'changed'>, string>>(
   {
@@ -38,20 +43,25 @@ export const messages = defineMessages(
     answer: 'Cevap',
     run: 'Çalıştır',
     rerun: 'Yeniden çalıştır',
-    rerunNote: 'Yeni, ücretli bir istek gönderir.',
+    rerunNote: ({ free }: Free): string => (free ? 'Yeni bir istek gönderir.' : 'Yeni, ücretli bir istek gönderir.'),
     both: 'İkisini sırayla çalıştır',
-    bothNote: 'İki ayrı, ücretli istek gönderir.',
-    sends: ({ name }: Name) => `Çalıştırdığında metnin seçtiğin sağlayıcıya (${name}) gider; ücreti senin hesabından alınır.`,
+    bothNote: ({ free }: Free): string => (free ? 'İki ayrı istek gönderir.' : 'İki ayrı, ücretli istek gönderir.'),
+    sends: ({ name, path, server }: Sent) =>
+      path === 'own' ? `Çalıştırdığında metnin kendi sunucuna (${server}) gider.`
+        : `Çalıştırdığında metnin seçtiğin sağlayıcıya (${name}) gider; ücreti senin hesabından alınır.${
+          path === 'relay' ? ' Yolda bu uygulamayı sunan sunucudan geçer, orada saklanmaz.' : ''}`,
     running: ({ name }: Name) => `${name} yazıyor`,
     stop: 'Durdur',
     partial: 'Cevap tamamlanmadı; gelen bölüm kaydedilmedi.',
     cut: 'Cevap uzunluk sınırında kesildi.',
-    wrote: ({ name, model }: { name: string; model: string }) => `${name} yazdı (model: ${model}), senin anahtarınla.`,
+    wrote: ({ name, model, own }: Writer) =>
+      own ? `Kendi sunucun yazdı (model: ${model}).` : `${name} yazdı (model: ${model}), senin anahtarınla.`,
     notSaved: 'Cevap bu tarayıcıya kaydedilemedi; ekrandan ayrılınca kaybolur.',
     needKey: 'Çalıştırmak için anahtar gerekir',
     needKeyBody: 'Kendi anahtarınla burada çalıştır. Anahtarın yoksa prompt’u kopyala, kullandığın sohbete yapıştır.',
     modelTitle: 'Bir model seç',
-    modelBody: ({ name }: Name) => `${name} anahtarın kayıtlı ama model seçilmedi.`,
+    modelBody: ({ name, free }: Name & Free) =>
+      free ? 'Sunucun kayıtlı ama model seçilmedi.' : `${name} anahtarın kayıtlı ama model seçilmedi.`,
     addKey: 'Anahtar ekle',
     replaceKey: 'Anahtarı değiştir',
     openSettings: 'Ayarları aç',
@@ -85,20 +95,25 @@ export const messages = defineMessages(
     answer: 'Answer',
     run: 'Run',
     rerun: 'Run again',
-    rerunNote: 'Sends a new, paid request.',
+    rerunNote: ({ free }: Free): string => (free ? 'Sends a new request.' : 'Sends a new, paid request.'),
     both: 'Run both, one after the other',
-    bothNote: 'Sends two separate, paid requests.',
-    sends: ({ name }: Name) => `When you run it, your text goes to ${name} and the cost is charged to your account.`,
+    bothNote: ({ free }: Free): string => (free ? 'Sends two separate requests.' : 'Sends two separate, paid requests.'),
+    sends: ({ name, path, server }: Sent) =>
+      path === 'own' ? `When you run it, your text goes to your own server (${server}).`
+        : `When you run it, your text goes to ${name} and the cost is charged to your account.${
+          path === 'relay' ? ' It passes through the server that serves this app and is not stored there.' : ''}`,
     running: ({ name }: Name) => `${name} is writing`,
     stop: 'Stop',
     partial: 'The answer is not complete; what arrived was not saved.',
     cut: 'The answer hit the length limit.',
-    wrote: ({ name, model }: { name: string; model: string }) => `${name} wrote this (model: ${model}), using your key.`,
+    wrote: ({ name, model, own }: Writer) =>
+      own ? `Your own server wrote this (model: ${model}).` : `${name} wrote this (model: ${model}), using your key.`,
     notSaved: 'The answer could not be saved in this browser; it is gone once you leave this screen.',
     needKey: 'Running needs a key',
     needKeyBody: 'Run it here with your own key. No key? Copy the prompt and paste it into the chat you use.',
     modelTitle: 'Pick a model',
-    modelBody: ({ name }: Name) => `Your ${name} key is saved, but no model is chosen.`,
+    modelBody: ({ name, free }: Name & Free) =>
+      free ? 'Your server is saved, but no model is chosen.' : `Your ${name} key is saved, but no model is chosen.`,
     addKey: 'Add a key',
     replaceKey: 'Replace the key',
     openSettings: 'Open settings',

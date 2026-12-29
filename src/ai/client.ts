@@ -2,12 +2,20 @@ import type { AiChunk, AiClient, AiError, AiModel, ProviderId } from '../contrac
 import { AI_FIRST_BYTE_TIMEOUT_MS } from '../contracts/limits.ts';
 import { type Adapter, type Call, type Json, obj } from './adapter.ts';
 import { anthropic } from './anthropic.ts';
+import { chatAdapter } from './chat.ts';
 import { aiError, isAiError } from './errors.ts';
 import { google } from './google.ts';
 import { openai } from './openai.ts';
 import { readSse } from './sse.ts';
 
-const ADAPTERS: Record<ProviderId, Adapter> = { anthropic, openai, google };
+function adapterFor(provider: ProviderId, baseUrl: string | null): Adapter {
+  switch (provider) {
+    case 'anthropic': return anthropic;
+    case 'openai': return openai;
+    case 'google': return google;
+    default: return chatAdapter(provider, baseUrl);
+  }
+}
 
 function retryAfterMs(headers: Headers): number | null {
   const ms = Number.parseFloat(headers.get('retry-after-ms') ?? '');
@@ -88,11 +96,20 @@ async function* bytes(body: ReadableStream<Uint8Array>, signal: AbortSignal, arr
   }
 }
 
-export function createClient(provider: ProviderId, key: string, fetchFn: typeof fetch): AiClient {
-  const adapter = ADAPTERS[provider];
+export function createClient(
+  provider: ProviderId, key: string, fetchFn: typeof fetch, baseUrl: string | null = null,
+): AiClient {
+  const adapter = adapterFor(provider, baseUrl);
+  const own = provider === 'custom';
   // Başlığa giremeyecek karakter fetch'i anahtarı içeren bir hatayla düşürür.
   const checkKey = () => {
-    if (!/^[\x21-\x7e]+$/.test(key)) throw aiError('invalid-key');
+    if (own && !baseUrl) throw aiError('network');
+    if (!(own && key === '') && !/^[\x21-\x7e]+$/.test(key)) throw aiError('invalid-key');
+  };
+  // Kendi sunucusu internet olmadan da çalışır; "çevrimdışı" demek yanıltır.
+  const failure = (request: ReturnType<typeof watch>, cause: unknown) => {
+    const error = request.error(cause);
+    return own && error.code === 'offline' ? aiError('network') : error;
   };
 
   return {
@@ -103,6 +120,16 @@ export function createClient(provider: ProviderId, key: string, fetchFn: typeof 
       const models: (AiModel & { created: number })[] = [];
       let cursor: string | null = null;
       const seen = new Set<string>();
+      if (adapter.keyCall) {
+        const request = watch(signal);
+        try {
+          await send(adapter, fetchFn, adapter.keyCall(key), request.signal);
+        } catch (cause) {
+          throw failure(request, cause);
+        } finally {
+          request.close();
+        }
+      }
       do {
         const request = watch(signal);
         try {
@@ -112,15 +139,18 @@ export function createClient(provider: ProviderId, key: string, fetchFn: typeof 
           cursor = page.next !== null && !seen.has(page.next) ? page.next : null;
           if (cursor !== null) seen.add(cursor);
         } catch (cause) {
-          throw request.error(cause);
+          throw failure(request, cause);
         } finally {
           request.close();
         }
       } while (cursor !== null);
-      return models
-        .filter((model) => model.id !== '')
-        .sort((a, b) => b.created - a.created)
-        .map(({ id, label }) => ({ id, label }));
+      // Aynı kimlik iki kez gelirse seçim kutusu çizilemez.
+      const unique = [...new Map(models.filter((model) => model.id !== '').map((model) => [model.id, model])).values()];
+      const uses = new Map<string, number>();
+      for (const { label } of unique) uses.set(label, (uses.get(label) ?? 0) + 1);
+      return unique
+        .sort((a, b) => b.created - a.created || (adapter.alphabetic ? a.label.localeCompare(b.label, 'en') || a.id.localeCompare(b.id, 'en') : 0))
+        .map(({ id, label }) => ({ id, label: uses.get(label)! > 1 && label !== id ? `${label} (${id})` : label }));
     },
 
     async *stream(aiRequest, signal): AsyncGenerator<AiChunk> {
@@ -131,8 +161,8 @@ export function createClient(provider: ProviderId, key: string, fetchFn: typeof 
         if (!response.body) throw aiError('bad-response');
         const read = adapter.reader();
         for await (const data of readSse(bytes(response.body, request.signal, request.arrived))) {
-          if (data === '[DONE]') continue;
-          for (const chunk of read(obj(JSON.parse(data)))) {
+          const chunks = data === '[DONE]' ? read.done?.() ?? [] : read(obj(JSON.parse(data)));
+          for (const chunk of chunks) {
             yield chunk;
             if (chunk.type === 'end') return;
             request.signal.throwIfAborted();
@@ -141,7 +171,7 @@ export function createClient(provider: ProviderId, key: string, fetchFn: typeof 
         // Bitiş olayı gelmeden kapanan akış yarıda kesilmiştir.
         throw aiError('network');
       } catch (cause) {
-        throw request.error(cause);
+        throw failure(request, cause);
       } finally {
         request.close();
       }

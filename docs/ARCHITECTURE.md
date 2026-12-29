@@ -9,12 +9,13 @@ Tarayıcı
  ├─ Isınma:  input → engine → surface → özet
  ├─ Görev:   textarea → domain/compose → sürüm → işaretler
  ├─ Depo:    IndexedDB (sonuçlar), localStorage (ayarlar)
- └─ ai ────────────► api.anthropic.com / api.openai.com / generativelanguage.googleapis.com
+ └─ ai ────────────► sağlayıcı veya kullanıcının kendi sunucusu (vLLM, Ollama)
+                      NVIDIA: /relay/nvidia → Caddy → integrate.api.nvidia.com
                       (yalnızca kullanıcı düğmeye basınca, kendi anahtarıyla)
 Container: Caddy, yalnızca statik dosya
 ```
 
-Sunucumuz hiçbir metni, anahtarı veya sonucu görmez.
+Sunucumuz metin, anahtar veya sonuç saklamaz. Yayındaki sitede hiçbirini görmez; NVIDIA geçişi yalnızca uygulamayı kendi bilgisayarında çalıştıranlarda açıktır.
 
 ## 2. Modüller
 
@@ -70,6 +71,17 @@ Modüller birbirini yalnızca `index.ts` üzerinden kullanır. Saf modüllerde `
 | `anthropic` | `GET /v1/models` | `POST /v1/messages` | `x-api-key`, `anthropic-version`, `anthropic-dangerous-direct-browser-access: true` |
 | `openai` | `GET /v1/models` | `POST /v1/responses` | `Authorization: Bearer` |
 | `google` | `GET /v1beta/models` | `POST /v1beta/models/{id}:streamGenerateContent?alt=sse` | `x-goog-api-key` |
+| `nvidia` | `GET /relay/nvidia/v1/models` | `POST /relay/nvidia/v1/chat/completions` | `Authorization: Bearer` |
+| `openrouter` | `GET /api/v1/models` (anahtar: `GET /api/v1/key`) | `POST /api/v1/chat/completions` | `Authorization: Bearer` |
+| `groq` | `GET /openai/v1/models` | `POST /openai/v1/chat/completions` | `Authorization: Bearer` |
+| `mistral` | `GET /v1/models` | `POST /v1/chat/completions` | `Authorization: Bearer` |
+| `custom` | `GET {adres}/models` | `POST {adres}/chat/completions` | Anahtar varsa `Authorization: Bearer` |
+
+Son beşi tek bir `chat/completions` uyarlayıcısını paylaşır.
+
+**NVIDIA geçişi:** NVIDIA CORS başlığı göndermediği için tarayıcı onu doğrudan çağıramaz. Caddy yalnızca bu iki yolu, yalnızca kendi sayfamızdan gelen isteklerde NVIDIA'ya aktarır; hedef sabittir, gövde boyutu sınırlıdır, çerez ve yönlendiren başlıkları atılır, kayıt tutulmaz. Geçiş varsayılan olarak kapalıdır ve `NVIDIA_RELAY=on` ile açılır; yerel `compose.yml` açar, üretimde açılmaz. Kapalıyken yollar 404 verir ve NVIDIA seçeneği gösterilmez. Arayüz durumu `GET /relay/status` yanıtından öğrenir; yanıt gelmezse kapalı sayar. Açıkken anahtarın ve metnin bu sitenin sunucusundan geçtiği bağlanmadan önce söylenir. NVIDIA'nın model listesi herkese açıktır, bu yüzden anahtar ancak ilk istekte sınanır.
+
+**Kendi sunucusu:** CSP varsayılan olarak yalnızca `localhost` ve `127.0.0.1` adreslerine izin verir. Uygulamayı kendi barındıran biri başka adresleri `EXTRA_CONNECT_SRC` ortam değişkeniyle ekler. Sunucunun CORS'a izin vermesi gerekir (vLLM'de varsayılan açık). Adres değişince kayıtlı anahtar silinir; içe aktarma adres veya sağlayıcı değiştiremez.
 
 CORS izinleri 29 Aralık 2026'da ön istekle ve geçersiz anahtarlı gerçek istekle doğrulandı. SDK kullanılmaz; `fetch` ve ortak bir SSE okuyucu yeter. `ai` modülü yalnızca gerektiğinde yüklenen ayrı parçadır.
 
@@ -125,7 +137,7 @@ Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiy
 ## 9. Dağıtım ve kalite
 
 - Tek Caddy container'ı, salt okunur dosya sistemi, root olmayan kullanıcı, `/healthz`.
-- CSP: `script-src 'self'`, `connect-src 'self'` ve üç sağlayıcının adresi. Başka dış kaynak yoktur.
+- CSP: `script-src 'self'`, `connect-src 'self'`, sağlayıcıların adresleri ve yerel makine. Başka dış kaynak yoktur.
 - Her adımda: tür denetimi, lint, birim testleri, içerik denetimi, derleme, paket boyutu. Uçtan uca testler üç tarayıcı motorunda; yapay zekâ istekleri testte sahte yanıtla karşılanır, gerçek anahtar repoya veya CI'a girmez.
 
 ## 10. İş paketleri
@@ -144,4 +156,4 @@ Denetim: iki dil de dolu, görevin her parçası iki dilin örneğinde de geçiy
 
 - Geçerli anahtarla hiçbir istek denenmedi; akış biçimi ve hata gövdeleri gerçek hesapla doğrulanacak.
 - Safari, Firefox, Windows, Linux ve mobil klavyelerde ısınma girdisi elle denenmedi.
-- Yorumların Türkçe metinde ne kadar yararlı olduğu bilinmiyor; içerik hazır olunca üç sağlayıcıyla örnek üzerinden bakılacak.
+- Yorumların Türkçe metinde ne kadar yararlı olduğu bilinmiyor; içerik hazır olunca birkaç sağlayıcıyla örnek üzerinden bakılacak.

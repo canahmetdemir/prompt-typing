@@ -137,7 +137,7 @@ const attempt = object<Attempt>({
   versions: array(version, MAX_VERSIONS),
 });
 
-const settings = object<Settings>({
+const exportedSettings = object<Omit<Settings, 'customServer'>>({
   uiLang: oneOf<Settings['uiLang']>([...LANGS, null]),
   textLang: oneOf<Settings['textLang']>([...LANGS, null]),
   theme: oneOf(THEMES),
@@ -145,6 +145,9 @@ const settings = object<Settings>({
   skipWarmup: bool,
   ai: nullable(object<NonNullable<Settings['ai']>>({ provider: oneOf(PROVIDERS), model: str })),
 });
+
+/** Dosyadaki sunucu adresi hiç okunmaz. */
+const settings: Check<Settings> = (value, path) => ({ ...exportedSettings(value, path), customServer: null });
 
 const exportShape = object<ExportFile>({
   format: oneOf(['prompt-typing']),

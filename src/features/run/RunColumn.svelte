@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Lang } from '../../contracts/base.ts';
   import type { AttemptVersion } from '../../contracts/data.ts';
-  import { providerName } from '../../connect/index.ts';
+  import { providerName, textPath } from '../../connect/index.ts';
   import { kindsAt, type SentenceRange } from '../../domain/index.ts';
   import { pick, uiLang } from '../../i18n/index.ts';
   import { Button, Loading, SectionTitle, Sheet } from '../../ui/index.ts';
@@ -16,6 +16,8 @@
     partial: string | null;
     running: boolean;
     runningName: string;
+    /** Seçili sağlayıcı kendi sunucusu: ücretten söz edilmez. */
+    free: boolean;
     unsaved: boolean;
     canRun: boolean;
     busy: boolean;
@@ -24,7 +26,7 @@
   }
 
   const {
-    title, version, lang, added, partial, running, runningName, unsaved, canRun, busy, onrun, onstop,
+    title, version, lang, added, partial, running, runningName, free, unsaved, canRun, busy, onrun, onstop,
   }: Props = $props();
   const t = $derived(pick(messages));
   const output = $derived(version.output);
@@ -73,7 +75,12 @@
   {:else if output}
     <div class="answer" {lang}>{output.text}</div>
     {#if output.truncated}<p class="cut">{t.cut}</p>{/if}
-    <p class="muted">{t.wrote({ name: providerName(output.source.provider), model: output.source.model })}</p>
+    <p class="muted">
+      {t.wrote({
+        name: providerName(output.source.provider), model: output.source.model,
+        own: textPath(output.source.provider) === 'own',
+      })}
+    </p>
     {#if unsaved}<p class="cut" role="alert">{t.notSaved}</p>{/if}
   {/if}
 
@@ -84,7 +91,7 @@
     {:else if canRun}
       {#if output}
         <Button variant="plain" disabled={busy} onclick={onrun}>{t.rerun}</Button>
-        <span class="muted">{t.rerunNote}</span>
+        <span class="muted">{t.rerunNote({ free })}</span>
       {:else}
         <Button disabled={busy} onclick={onrun}>{t.run}</Button>
       {/if}

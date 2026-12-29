@@ -11,10 +11,12 @@ import { analyze, createSession } from '../engine/index.ts';
 import { DB_NAME, openIdbStore } from './idb.ts';
 import { loadSettings, openStore, parseExportFile, saveSettings } from './index.ts';
 import { createMemoryStore } from './memory.ts';
-import { defaultSettings } from './settings.ts';
+import { defaultSettings, sanitizeSettings } from './settings.ts';
 
 const fixtureText = readFileSync(new URL('./fixtures/export-v1.json', import.meta.url), 'utf8');
 const fixture = () => JSON.parse(fixtureText) as ExportFile;
+// Örnek dosyada sunucu adresi yok; okununca null olur.
+const parsedFixture = (): ExportFile => ({ ...fixture(), settings: { ...fixture().settings, customServer: null } });
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const warmup = (n: number, patch: Partial<WarmupResult> = {}): WarmupResult =>
@@ -179,7 +181,7 @@ describe('parseExportFile', () => {
   };
 
   it('accepts the schema 1 sample file', () => {
-    expect(parseExportFile(fixtureText)).toEqual(fixture());
+    expect(parseExportFile(fixtureText)).toEqual(parsedFixture());
   });
 
   it('rejects oversized files before parsing', () => {
@@ -195,7 +197,7 @@ describe('parseExportFile', () => {
       text = text.replace(anchor, `${anchor} "${key}": {"polluted": true},`);
     }
     const parsed = parseExportFile(text);
-    expect(parsed).toStrictEqual(fixture());
+    expect(parsed).toStrictEqual(parsedFixture());
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 
@@ -225,7 +227,7 @@ describe('parseExportFile', () => {
 
   it('drops exact duplicate marks', () => {
     const parsed = parseExportFile(mutated((f) => f.attempts[0].versions[0].marks.push(f.attempts[0].versions[0].marks[0])));
-    expect(parsed).toEqual(fixture());
+    expect(parsed).toEqual(parsedFixture());
   });
 
   it('rejects numbers that overflow to Infinity', () => {
@@ -251,6 +253,35 @@ describe('with the real engine', () => {
       const file = fileOf([warmup(1, { analysis, ineligible: [...analysis.issues] })], []);
       expect(parseExportFile(JSON.stringify(file)).warmups[0]!.analysis).toEqual(analysis);
     }));
+  });
+});
+
+describe('server address and provider', () => {
+  const own = { ...settings, ai: { provider: 'custom' as const, model: 'm' }, customServer: 'http://localhost:8000/v1' };
+
+  it('is left out of the export', async () => {
+    const file = await createMemoryStore().exportAll(own);
+    expect(file.settings.customServer).toBeNull();
+    expect(JSON.stringify(file)).not.toContain('localhost');
+  });
+
+  it('cannot be set by an imported file', () => {
+    const file = fixture();
+    file.settings.customServer = 'https://evil.example.test/v1';
+    expect(parseExportFile(JSON.stringify(file)).settings.customServer).toBeNull();
+  });
+
+  it.each([
+    ['http://localhost:8000/v1', true],
+    ['https://gpu.example.test', true],
+    ['http://u:p@host/v1', false],
+    ['http://host/v1?x=1', false],
+    ['http://host/v1/', false],
+    ['javascript:alert(1)', false],
+    ['nonsense', false],
+    [5, false],
+  ])('keeps a stored address %j only if well formed', (value, kept) => {
+    expect(sanitizeSettings({ customServer: value }).customServer).toBe(kept ? value : null);
   });
 });
 

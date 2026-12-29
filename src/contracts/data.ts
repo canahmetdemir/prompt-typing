@@ -45,6 +45,8 @@ export interface Settings {
   skipWarmup: boolean;
   /** Anahtar burada durmaz (KeyVault). */
   ai: { provider: ProviderId; model: string } | null;
+  /** Kendi sunucusunun kök adresi, ör. http://localhost:8000/v1. Dışa aktarmaya girmez. */
+  customServer: string | null;
 }
 
 export interface ExportFile {

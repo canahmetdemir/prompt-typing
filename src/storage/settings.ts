@@ -9,17 +9,31 @@ const keys = <K extends string>(r: Record<K, true>) => Object.keys(r) as K[];
 export const LANGS = keys<Lang>({ tr: true, en: true });
 export const TOPICS = keys<Topic>({ message: true, learn: true, plan: true, work: true, code: true });
 export const INPUT_KINDS = keys<InputKind>({ physical: true, touch: true });
-export const PROVIDERS = keys<ProviderId>({ anthropic: true, openai: true, google: true });
+export const PROVIDERS = keys<ProviderId>({
+  anthropic: true, openai: true, google: true, nvidia: true, openrouter: true, groq: true, mistral: true, custom: true,
+});
 export const THEMES = keys<Settings['theme']>({ system: true, light: true, dark: true });
 
 export function defaultSettings(): Settings {
-  return { uiLang: null, textLang: null, theme: 'system', topic: 'any', skipWarmup: false, ai: null };
+  return { uiLang: null, textLang: null, theme: 'system', topic: 'any', skipWarmup: false, ai: null, customServer: null };
 }
 
 const field = (source: unknown, key: string): unknown =>
   typeof source === 'object' && source !== null && Object.hasOwn(source, key)
     ? (source as Record<string, unknown>)[key]
     : undefined;
+
+/** Yalnız yazıldığı biçimde saklanmış http(s) adresi: kimlik bilgisi, sorgu ve parça yok. */
+function serverAddress(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    const web = url.protocol === 'http:' || url.protocol === 'https:';
+    return web && value === url.origin + url.pathname.replace(/\/+$/, '') ? value : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Yalnızca bilinen alanları alır; bozuk olan varsayılana düşer. */
 export function sanitizeSettings(raw: unknown): Settings {
@@ -38,6 +52,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     topic: pick<Settings['topic']>('topic', ['any', ...TOPICS], d.topic),
     skipWarmup: pick('skipWarmup', [true, false], d.skipWarmup),
     ai: PROVIDERS.includes(provider) && typeof model === 'string' ? { provider, model } : null,
+    customServer: serverAddress(field(raw, 'customServer')),
   };
 }
 

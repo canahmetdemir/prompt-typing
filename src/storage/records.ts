@@ -15,7 +15,8 @@ export function exportFile(warmups: WarmupResult[], attempts: Attempt[], setting
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     // Ayarlar yeniden kurulur: nesneye karışmış bir anahtar dosyaya geçemez.
-    settings: sanitizeSettings(settings),
+    // Sunucu adresi kullanıcının ağını anlatır; dosyaya yazılmaz.
+    settings: { ...sanitizeSettings(settings), customServer: null },
     warmups: warmups.sort(newestWarmup),
     attempts: attempts.sort(newestAttempt),
   };

@@ -3,8 +3,10 @@ import { createKeyVault, loadAiClient } from '../ai/index.ts';
 import type { AiClient, AiError, AiErrorCode } from '../contracts/ai.ts';
 import type { Settings } from '../contracts/data.ts';
 import { applyLang } from '../i18n/index.ts';
-import { checkKey, connectedClient, connectionState } from './connection.ts';
+import { checkKey, connectedClient, connectionState, rememberServer, storedKey } from './connection.ts';
 import { aiErrorMessage } from './errors.ts';
+import { filterModels } from './models.ts';
+import { readRelayStatus } from './relay.svelte.ts';
 
 function memory(): Storage {
   const map = new Map<string, string>();
@@ -72,7 +74,11 @@ describe('checkKey', () => {
 
 describe('connection state', () => {
   function services(ai: Settings['ai']) {
-    return { keys: vault(), settings: { current: { ai } as Settings, update: () => {} } };
+    const settings = {
+      current: { ai, customServer: null } as Settings,
+      update: (patch: Partial<Settings>) => void (settings.current = { ...settings.current, ...patch }),
+    };
+    return { keys: vault(), settings };
   }
 
   it('is none, needs-model or ready', async () => {
@@ -91,6 +97,87 @@ describe('connection state', () => {
   });
 });
 
+describe('own server', () => {
+  const A = 'http://localhost:8000/v1';
+  const B = 'http://localhost:11434/v1';
+  const list = loader(async () => [{ id: 'm1', label: 'M1' }]);
+  const signal = () => new AbortController().signal;
+
+  function services(ai: Settings['ai'] = null) {
+    const settings = {
+      current: { ai, customServer: null } as Settings,
+      update: (patch: Partial<Settings>) => void (settings.current = { ...settings.current, ...patch }),
+    };
+    return { keys: vault(), settings };
+  }
+
+  it('counts as connected without a key', () => {
+    const s = services({ provider: 'custom', model: 'm1' });
+    expect(connectionState(s)).toEqual({ status: 'none' });
+    s.settings.update({ customServer: A });
+    expect(connectionState(s)).toEqual({ status: 'ready', provider: 'custom', model: 'm1' });
+  });
+
+  it('never gives a key to another address', async () => {
+    const s = services({ provider: 'custom', model: 'm1' });
+    await checkKey({ provider: 'custom', key: KEY, lifetime: 'tab', baseUrl: A }, s.keys, signal(), list);
+    rememberServer(s, A);
+    expect(storedKey(s, 'custom')).toEqual({ key: KEY, lifetime: 'tab' });
+    // Adres başka bir sekmede değişmiş gibi.
+    s.settings.update({ customServer: B });
+    expect(storedKey(s, 'custom')).toBeNull();
+  });
+
+  it('forgets the old key and model when the address changes', async () => {
+    const s = services();
+    await checkKey({ provider: 'custom', key: KEY, lifetime: 'device', baseUrl: A }, s.keys, signal(), list);
+    rememberServer(s, A);
+    s.settings.update({ ai: { provider: 'custom', model: 'm1' } });
+    await checkKey({ provider: 'custom', key: '', lifetime: 'tab', baseUrl: B }, s.keys, signal(), list);
+    rememberServer(s, B);
+    expect(s.keys.get('custom')).toBeNull();
+    expect(s.settings.current).toMatchObject({ customServer: B, ai: null });
+  });
+});
+
+describe('NVIDIA relay', () => {
+  const reply = (body: string, status = 200) => (async () => new Response(body, { status })) as typeof fetch;
+
+  it.each<[string, typeof fetch, boolean]>([
+    ['on', reply('{"nvidia":true}'), true],
+    ['off', reply('{"nvidia":false}'), false],
+    ['the app page', reply('<!doctype html>'), false],
+    ['an error', reply('{"nvidia":true}', 404), false],
+    ['no answer', (async () => { throw new TypeError('down'); }) as typeof fetch, false],
+    ['another shape', reply('null'), false],
+  ])('reads %s', async (_, fetchFn, expected) => {
+    expect(await readRelayStatus(fetchFn)).toBe(expected);
+  });
+
+  it('makes no client for a saved NVIDIA connection while the relay is off', async () => {
+    const keys = vault();
+    keys.set('nvidia', KEY, 'device');
+    const settings = { current: { ai: { provider: 'nvidia', model: 'm1' } } as Settings, update: () => {} };
+    const load = vi.fn(loader(async () => []));
+    expect(await connectedClient({ keys, settings }, load, async () => false)).toBeNull();
+    expect(load).not.toHaveBeenCalled();
+    expect(await connectedClient({ keys, settings }, load, async () => true)).not.toBeNull();
+  });
+});
+
+describe('filterModels', () => {
+  const models = [{ id: 'qwen/q4', label: 'Qwen 4' }, { id: 'z/glm', label: 'GLM Flash' }, { id: 'm/x', label: 'Mixtral' }];
+  const found = (query: string, selected = '') => filterModels(models, query, selected).map((m) => m.id);
+
+  it('matches every word in the name or id and keeps the selection', () => {
+    expect(found('')).toHaveLength(3);
+    expect(found('  GLM fla')).toEqual(['z/glm']);
+    expect(found('qwen/')).toEqual(['qwen/q4']);
+    expect(found('glm', 'm/x')).toEqual(['z/glm', 'm/x']);
+    expect(found('nothing')).toEqual([]);
+  });
+});
+
 describe('aiErrorMessage', () => {
   const CODES: Record<AiErrorCode, true> = {
     'invalid-key': true, 'no-access': true, quota: true, 'rate-limit': true, overloaded: true, 'model-not-found': true,
@@ -100,10 +187,11 @@ describe('aiErrorMessage', () => {
   it.each(['tr', 'en'] as const)('has text for every code in %s', (lang) => {
     applyLang(lang);
     for (const code of Object.keys(CODES) as AiErrorCode[]) {
-      const { title, body } = aiErrorMessage(code, 'Claude');
+      const { title, body } = aiErrorMessage(code, 'anthropic');
       expect(title && body, code).toBeTruthy();
+      expect(aiErrorMessage(code, 'custom').body, code).not.toMatch(/ücretlen|charged/);
     }
-    expect(aiErrorMessage('rate-limit', 'Claude', 19_200).body).toContain('20');
+    expect(aiErrorMessage('rate-limit', 'anthropic', 19_200).body).toContain('20');
     applyLang('en');
   });
 });

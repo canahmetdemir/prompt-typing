@@ -48,6 +48,8 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 | K14 | Görsel yön: isteğin her parçası bir renktir, eksik parça kesik çizgiyle görünür; büyük başlıklar ve konu çizimleri eşlik eder | Renk süs değil, geri bildirimin kendisi | Can |
 | K15 | Çizimler görev başına değil, beş konu başınadır | Yeni görev eklemek çizim gerektirmez | Varsayılan |
 | K16 | Görev ile karşılaştırma arasında işaretleme adımı var; boş bırakılabilir | Anahtarsız kullanıcı da neyi söylemediğini kendi görür | Can |
+| K17 | NVIDIA, OpenRouter, Groq, Mistral ve kendi sunucun (vLLM, Ollama) da bağlanabilir | Daha çok anahtar kaynağı | Can |
+| K18 | NVIDIA yalnızca uygulamayı kendi bilgisayarında çalıştıranlara açık, yayındaki sitede kapalı | NVIDIA tarayıcıdan doğrudan çağrılamıyor; ziyaretçinin anahtarı VPS'ten geçmesin | Can |
 
 "Varsayılan" kararlar Can itiraz ederse değişir.
 
@@ -121,7 +123,7 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 | Erişilebilirlik | WCAG 2.2 AA; axe taraması ve elle klavye testi |
 | Tarayıcılar | Chromium, Firefox, WebKit güncel sürümleri |
 | Dağıtım | Tek statik Caddy container'ı; RAM yayından önce ölçülür |
-| Güvenlik | Dış script yok; bağlantı izni yalnızca kendi adresimiz ve üç sağlayıcı |
+| Güvenlik | Dış script yok; bağlantı izni yalnızca kendi adresimiz, desteklenen sağlayıcılar ve yerel makine |
 
 ## 9. Riskler
 

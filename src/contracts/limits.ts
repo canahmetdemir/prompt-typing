@@ -49,6 +49,9 @@ export const RUN_MAX_TOKENS = 2000;
 // Düşünme/akıl yürütme token'ları çıktı sınırından yenir. Görünen yanıtın bütçesine bu pay
 // eklenir; pay yalnızca tavandır, ücret kullanılan token kadardır.
 export const REASONING_HEADROOM_TOKENS = 14_000;
+// Uyumlu chat/completions sağlayıcıları (NVIDIA, OpenRouter, Groq, Mistral) büyük çıktı sınırını
+// reddediyor veya kullanım sınırından peşin düşüyor; akıl yürütme payı bu yüzden küçüktür.
+export const COMPAT_REASONING_HEADROOM_TOKENS = 6000;
 export const AI_FIRST_BYTE_TIMEOUT_MS = 60_000;
 
 // Depo

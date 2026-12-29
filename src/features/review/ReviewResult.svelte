@@ -2,7 +2,7 @@
   import type { Attempt, AttemptVersion } from '../../contracts/data.ts';
   import type { PointKind } from '../../contracts/content.ts';
   import { MAX_VERSIONS } from '../../contracts/limits.ts';
-  import { providerName } from '../../connect/index.ts';
+  import { providerName, textPath } from '../../connect/index.ts';
   import { pick } from '../../i18n/index.ts';
   import { Band, BigTitle, Button, kindLabels, MarkedText, Notice, SectionTitle, Sheet } from '../../ui/index.ts';
   import { gapLabels, messages } from './messages.ts';
@@ -29,6 +29,7 @@
   const gaps = $derived(gapKinds(review, version.marks).map((kind) => ({
     at: version.text.length, label: gapText[kind], href: reviseHref,
   })));
+  const own = $derived(textPath(review.source.provider) === 'own');
   const full = $derived(attempt.versions.length >= MAX_VERSIONS);
 </script>
 
@@ -65,11 +66,11 @@
             <Button variant="quiet" href="/attempt/{id}/run?v={index + 1}">{t.run}</Button>
           {/if}
         </div>
-        <p class="muted">{t.writtenBy({ name: providerName(review.source.provider), model: review.source.model })}</p>
+        <p class="muted">{t.writtenBy({ name: providerName(review.source.provider), model: review.source.model, own })}</p>
       </div>
       <div class="row">
         <Button variant="plain" onclick={onask}>{t.askAgain}</Button>
-        <span class="muted">{t.askAgainNote}</span>
+        <span class="muted">{t.askAgainNote({ free: own })}</span>
       </div>
     </Sheet>
 

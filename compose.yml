@@ -9,6 +9,12 @@ services:
     image: prompt-typing:local
     ports:
       - "127.0.0.1:8088:80"
+    # Kendi sunucun bu bilgisayarda değilse adresini CSP'ye ekle (boşlukla ayrılır), ör.
+    # EXTRA_CONNECT_SRC="http://192.168.1.20:8000" docker compose up --build
+    environment:
+      # NVIDIA geçidi yalnız yerelde açıktır; üretimde bu değişken hiç ayarlanmaz.
+      NVIDIA_RELAY: "on"
+      EXTRA_CONNECT_SRC: ${EXTRA_CONNECT_SRC:-}
     read_only: true
     cap_drop:
       - ALL

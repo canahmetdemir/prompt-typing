@@ -1,11 +1,14 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { isAiError, loadAiClient } from '../../ai/index.ts';
+  import { isAiError } from '../../ai/index.ts';
   import type { AiErrorCode, AiModel } from '../../contracts/ai.ts';
   import type { AppServices } from '../../contracts/app.ts';
-  import { aiErrorMessage, ConnectDialog, connectionState, providerName } from '../../connect/index.ts';
+  import {
+    aiErrorMessage, ConnectDialog, connectionState, listErrorCode, loadRelayStatus, ModelPicker, providerInfo,
+    providerName, relayOn, storedClient, storedKey, textPath,
+  } from '../../connect/index.ts';
   import { formatNumber, pick } from '../../i18n/index.ts';
-  import { Button, Dialog, Loading, Notice, SectionTitle, Select, Sheet } from '../../ui/index.ts';
+  import { Button, Dialog, Loading, Notice, SectionTitle, Sheet } from '../../ui/index.ts';
   import { messages } from './messages.ts';
 
   interface Props {
@@ -23,7 +26,7 @@
   let models = $state.raw<readonly AiModel[] | null>(null);
   let failure = $state.raw<{ code: AiErrorCode; retryAfterMs: number | null } | null>(null);
   let loading = $state(false);
-  let note = $state<'works' | 'saved' | 'forgotten' | null>(null);
+  let note = $state<'works' | 'saved' | 'forgotten' | 'removed' | null>(null);
   let request: AbortController | null = null;
   let root = $state<HTMLElement>();
 
@@ -35,17 +38,20 @@
   const stored = $derived.by(() => {
     void revision;
     void changes;
-    return connection.status === 'none' ? null : services.keys.get(connection.provider);
+    return connection.status === 'none' ? null : storedKey(services, connection.provider);
   });
-  const name = $derived(connection.status === 'none' ? '' : providerName(connection.provider));
+  const provider = $derived(connection.status === 'none' ? null : connection.provider);
+  const name = $derived(provider ? providerName(provider) : '');
+  const own = $derived(provider !== null && textPath(provider) === 'own');
+  const info = $derived(provider ? providerInfo(provider) : null);
+  const relay = $derived(info?.relayed ? relayOn() : true);
+  $effect(() => {
+    if (info?.relayed) void loadRelayStatus();
+  });
   const current = $derived(connection.status === 'ready' ? connection.model : '');
   const inList = $derived(models?.some((m) => m.id === current) ?? false);
-  const options = $derived.by(() => {
-    const listed = (models ?? (current ? [{ id: current, label: current }] : []))
-      .map((m) => ({ value: m.id, label: m.label }));
-    // Listede olmayan seçim, sessizce başka bir modele dönmüş gibi görünmesin.
-    return inList || (!models && current) ? listed : [{ value: '', label: '—' }, ...listed];
-  });
+  // Listede olmayan seçim, sessizce başka bir modele dönmüş gibi görünmesin.
+  const choices = $derived(models ?? (current ? [{ id: current, label: current }] : []));
   let selected = $derived(!models || inList ? current : '');
 
   onMount(() => () => request?.abort());
@@ -61,13 +67,13 @@
   }
 
   async function listModels(announce: boolean) {
-    if (request || connection.status === 'none' || !stored) return;
+    if (request || !provider || relay !== true) return;
     const own = (request = new AbortController());
     loading = true;
     failure = null;
     note = null;
     try {
-      const client = await loadAiClient(connection.provider, stored.key);
+      const client = await storedClient(services, provider);
       const list = await client.listModels(own.signal);
       if (own.signal.aborted) return;
       models = list;
@@ -75,7 +81,7 @@
     } catch (error) {
       if (own.signal.aborted) return;
       failure = isAiError(error)
-        ? { code: error.code, retryAfterMs: error.retryAfterMs }
+        ? { code: listErrorCode(provider, error.code), retryAfterMs: error.retryAfterMs }
         : { code: 'unknown', retryAfterMs: null };
     } finally {
       if (request === own) {
@@ -93,10 +99,11 @@
 
   function forget() {
     if (connection.status === 'none') return;
+    const removed = own;
     services.keys.forget(connection.provider);
-    services.settings.update({ ai: null });
+    services.settings.update({ ai: null, ...(removed ? { customServer: null } : {}) });
     reset();
-    note = 'forgotten';
+    note = removed ? 'removed' : 'forgotten';
     confirming = false;
     requestAnimationFrame(() => {
       const heading = root?.querySelector('h2');
@@ -115,44 +122,55 @@
     {#if connection.status === 'none'}
       <div><Button onclick={() => (dialog = true)}>{t.addKey}</Button></div>
     {:else}
-      <div class="state toned" data-kind={connection.status === 'ready' ? 'goal' : 'form'}>
+      <div class="state toned" data-kind={connection.status === 'ready' && relay !== false ? 'goal' : 'form'}>
         <span class="row">
-          {#if connection.status === 'ready'}
+          {#if connection.status === 'ready' && relay !== false}
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5l4 4L16 6" /></svg>
           {/if}
-          <strong>{connection.status === 'ready' ? t.connected({ name }) : t.noModel({ name })}</strong>
-          <span>{t.keyEnds({ last: stored?.key.slice(-4) ?? '' })}</span>
+          <strong>
+            {#if relay === false}{t.relayOff({ name })}
+            {:else if own}{connection.status === 'ready' ? t.ownConnected : t.ownNoModel}
+            {:else}{connection.status === 'ready' ? t.connected({ name }) : t.noModel({ name })}{/if}
+          </strong>
+          <span>{stored ? t.keyEnds({ last: stored.key.slice(-4) }) : t.noKey}</span>
         </span>
-        <span>{stored?.lifetime === 'device' ? t.device : t.tab}</span>
+        {#if stored}<span>{stored.lifetime === 'device' ? t.device : t.tab}</span>{/if}
+        {#if own}<span class="wide-line">{t.address}: {services.settings.current.customServer}</span>{/if}
+        {#if info?.relayed && relay !== null}<span class="wide-line">{relay ? t.relayed : t.relayOffBody}</span>{/if}
       </div>
 
-      {#if models || current}
-        <Select
-          label={t.model} bind:value={selected} {options} onchange={chooseModel}
+      {#if relay === true && (models || current)}
+        <ModelPicker
+          models={choices} bind:value={selected} onchange={chooseModel}
           error={models && current && !inList ? t.modelGone : undefined}
         />
       {/if}
 
       <div class="row">
-        {#if !models}
+        {#if relay === true && !models}
           <Button variant={current ? 'quiet' : 'primary'} busy={loading} onclick={() => listModels(false)}>{current ? t.changeModel : t.loadModels}</Button>
         {/if}
-        <Button variant="quiet" busy={loading} onclick={() => listModels(true)}>{t.test}</Button>
-        <Button variant="plain" onclick={() => (dialog = true)}>{t.change}</Button>
-        <Button variant="plain" onclick={() => (confirming = true)}>{t.forget}</Button>
+        {#if relay === true}
+          <Button variant="quiet" busy={loading} onclick={() => listModels(true)}>{t.test}</Button>
+        {/if}
+        <Button variant={relay === false ? 'primary' : 'plain'} onclick={() => (dialog = true)}>{t.change}</Button>
+        <Button variant="plain" onclick={() => (confirming = true)}>{own ? t.removeServer : t.forget}</Button>
       </div>
 
-      {#if loading}<Loading label={t.testing} />{/if}
+      {#if loading}<Loading label={own ? t.testingOwn : t.testing} />{/if}
     {/if}
 
     {#if failure}
-      {const message = $derived(aiErrorMessage(failure.code, name, failure.retryAfterMs))}
+      {const message = $derived(aiErrorMessage(failure.code, provider, failure.retryAfterMs))}
       <Notice tone="alarm" role="alert"><strong>{message.title}.</strong> {message.body}</Notice>
     {/if}
     <p role="status">
-      {#if note === 'works'}{t.works({ count: formatNumber(models?.length ?? 0) })}
+      {#if note === 'works'}
+        {const count = $derived(formatNumber(models?.length ?? 0))}
+        {info?.keyCheckedOnUse ? t.listedOnly({ name, count }) : own ? t.ownWorks({ count }) : t.works({ count })}
       {:else if note === 'saved'}{t.modelSaved}
-      {:else if note === 'forgotten'}{t.forgotten}{/if}
+      {:else if note === 'forgotten'}{t.forgotten}
+      {:else if note === 'removed'}{t.serverRemoved}{/if}
     </p>
   </div>
 </Sheet>
@@ -162,10 +180,10 @@
   onConnected={reset} onclose={() => changes++}
 />
 
-<Dialog bind:open={confirming} title={t.forgetTitle}>
-  <p>{t.forgetBody({ name })}</p>
+<Dialog bind:open={confirming} title={own ? t.removeTitle : t.forgetTitle}>
+  <p>{own ? t.removeBody : t.forgetBody({ name })}</p>
   <div class="row">
-    <Button variant="danger" onclick={forget}>{t.forget}</Button>
+    <Button variant="danger" onclick={forget}>{own ? t.removeServer : t.forget}</Button>
     <Button variant="bare" onclick={() => (confirming = false)}>{t.cancel}</Button>
   </div>
 </Dialog>
@@ -191,6 +209,10 @@
     border-radius: var(--radius-chip);
     overflow-wrap: anywhere;
     forced-color-adjust: none;
+  }
+
+  .wide-line {
+    flex-basis: 100%;
   }
 
   svg {

@@ -5,7 +5,10 @@
   import type { ScreenProps } from '../../contracts/app.ts';
   import type { Attempt, AttemptVersion } from '../../contracts/data.ts';
   import { MAX_VERSIONS, RUN_MAX_TOKENS } from '../../contracts/limits.ts';
-  import { AiCard, aiErrorMessage, ConnectDialog, connectedClient, connectionState, providerName } from '../../connect/index.ts';
+  import {
+    AiCard, aiErrorMessage, ConnectDialog, connectedClient, connectionState, loadRelayStatus, providerName,
+    RelayOffCard, relayOn, textPath,
+  } from '../../connect/index.ts';
   import { formatNumber, pick } from '../../i18n/index.ts';
   import { Band, BigTitle, Button, Loading } from '../../ui/index.ts';
   import { headlines, messages } from './messages.ts';
@@ -32,8 +35,18 @@
     void keyChanges;
     return connectionState(services);
   });
-  const provider = $derived(connection.status === 'none' ? '' : providerName(connection.provider));
-  const canRun = $derived(online && connection.status === 'ready');
+  const providerId = $derived(connection.status === 'none' ? null : connection.provider);
+  const provider = $derived(providerId ? providerName(providerId) : '');
+  const path = $derived(providerId ? textPath(providerId) : 'direct');
+  const free = $derived(path === 'own');
+  // Kendi sunucusu internet olmadan da yanıt verebilir.
+  const offline = $derived(!online && path !== 'own');
+  const relay = $derived(path === 'relay' ? relayOn() : true);
+  const canRun = $derived(!offline && connection.status === 'ready' && relay === true);
+  $effect(() => {
+    if (path === 'relay') void loadRelayStatus();
+  });
+  const usageUrl = $derived(PROVIDERS.find((p) => p.id === providerId)?.usageUrl);
 
   const shown = $derived(index > 0 ? [index - 1, index] : [index]);
   const versions = $derived(attempt && index >= 0 ? shown.map((i) => attempt!.versions[i]!) : []);
@@ -146,6 +159,14 @@
     }
   }
 
+  function forgetKey() {
+    if (!providerId) return;
+    services.keys.forget(providerId);
+    services.settings.update({ ai: null });
+    failure = null;
+    keyChanges++;
+  }
+
   function columnTitle(position: number): string {
     if (versions.length === 1) return t.only;
     if (position === 0) return shown[0] === 0 ? t.first : t.previous;
@@ -178,18 +199,20 @@
   <div class="stack grow">
     <Band kind="goal">
       <BigTitle size="lg">{headline}</BigTitle>
-      <p class="lead">{t.lead} {canRun ? t.sends({ name: provider }) : ''}</p>
+      <p class="lead">{t.lead} {canRun ? t.sends({ name: provider, path, server: services.settings.current.customServer ?? '' }) : ''}</p>
       {#if neitherRun && canRun}
         <div class="row">
           <Button variant="on-colour" disabled={running !== null} onclick={() => run(shown)}>{t.both}</Button>
-          <span>{t.bothNote}</span>
+          <span>{t.bothNote({ free })}</span>
         </div>
       {/if}
     </Band>
 
-    {#if !online}
-      {const message = $derived(aiErrorMessage('offline', provider))}
+    {#if offline}
+      {const message = $derived(aiErrorMessage('offline'))}
       <AiCard title={message.title} body={message.body} alarm {copy} />
+    {:else if relay === false}
+      <RelayOffCard {copy} onchoose={() => (dialog = true)} onforget={forgetKey} />
     {:else if connection.status === 'none'}
       <AiCard title={t.needKey} body={t.needKeyBody} {copy}>
         {#snippet actions()}
@@ -197,14 +220,14 @@
         {/snippet}
       </AiCard>
     {:else if connection.status === 'needs-model'}
-      <AiCard title={t.modelTitle} body={t.modelBody({ name: provider })} {copy}>
+      <AiCard title={t.modelTitle} body={t.modelBody({ name: provider, free })} {copy}>
         {#snippet actions()}
           <Button href="/settings">{t.openSettings}</Button>
         {/snippet}
       </AiCard>
     {:else if failure}
       {const { code, index: at, retryAfterMs } = $derived(failure)}
-      {const message = $derived(aiErrorMessage(code, provider, retryAfterMs))}
+      {const message = $derived(aiErrorMessage(code, providerId, retryAfterMs))}
       <div role="alert">
         <AiCard title={message.title} body={message.body} alarm {copy}>
           {#snippet actions()}
@@ -212,11 +235,8 @@
               <Button onclick={() => (dialog = true)}>{t.replaceKey}</Button>
             {:else if code === 'model-not-found'}
               <Button href="/settings">{t.openSettings}</Button>
-            {:else if code === 'quota' && connection.status === 'ready'}
-              <Button
-                variant="quiet" target="_blank" rel="noopener noreferrer"
-                href={PROVIDERS.find((p) => p.id === connection.provider)?.usageUrl}
-              >{t.openLimits}</Button>
+            {:else if code === 'quota' && usageUrl}
+              <Button variant="quiet" target="_blank" rel="noopener noreferrer" href={usageUrl}>{t.openLimits}</Button>
             {:else}
               <Button variant="quiet" onclick={() => run([at])}>{t.retry}</Button>
             {/if}
@@ -230,7 +250,7 @@
         <RunColumn
           title={columnTitle(position)} version={versions[position]!} lang={attempt.lang}
           added={position === 1 ? added : []} partial={partials[target] ?? null}
-          running={running === target} runningName={provider} unsaved={unsaved[target] ?? false}
+          running={running === target} runningName={provider} {free} unsaved={unsaved[target] ?? false}
           {canRun} busy={running !== null} onrun={() => run([target])} onstop={stop}
         />
       {/each}

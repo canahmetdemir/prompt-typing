@@ -5,8 +5,8 @@
     hideLegend?: boolean;
     value: Value;
     options: readonly { value: Value; label: string; lang?: string }[];
-    /** row: yan yana; column: alt alta; chips: büyük seçim kutuları. */
-    layout?: 'row' | 'column' | 'chips';
+    /** row: yan yana; column: alt alta; chips: büyük seçim kutuları; grid: eşit sütunlu seçim kutuları. */
+    layout?: 'row' | 'column' | 'chips' | 'grid';
     disabled?: boolean;
     onchange?: (value: Value) => void;
   }
@@ -19,7 +19,7 @@
 
 <fieldset {disabled}>
   <legend class={{ 'sr-only': hideLegend }}>{legend}</legend>
-  <div class={layout}>
+  <div class={layout === 'grid' ? 'chips grid' : layout}>
     {#each options as option (option.value)}
       <label lang={option.lang}>
         <input type="radio" name={uid} value={option.value} bind:group={value} onchange={() => onchange?.(option.value)} />
@@ -84,6 +84,32 @@
     border-radius: var(--radius-chip);
     background: var(--soft);
     font-weight: 700;
+  }
+
+  .chips.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid label {
+    gap: 8px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+
+  @media (min-width: 701px) {
+    .chips.grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* Geniş ekranda dört sütun, en dar ekranda iki sütun: ad seçim noktasının altına iner. */
+  @media (min-width: 701px), (max-width: 359px) {
+    .grid label {
+      flex-direction: column;
+      align-items: flex-start;
+    }
   }
 
   .chips label:has(:checked) {

@@ -41,7 +41,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
   new Response(JSON.stringify(body), { status, headers });
 
 async function collect(provider: ProviderId, fn: typeof fetch, signal = new AbortController().signal) {
-  const client = await loadAiClient(provider, KEY, fn);
+  const client = await loadAiClient(provider, KEY, { fetch: fn });
   const chunks: AiChunk[] = [];
   for await (const chunk of client.stream(REQUEST, signal)) chunks.push(chunk);
   return chunks;
@@ -82,14 +82,16 @@ const googleStream = (reason: string) => sse(
   googlePart([{ text: '', thoughtSignature: 'x' }], reason),
 );
 
-const HAPPY: Record<ProviderId, string> = {
+// chat/completions sağlayıcıları chat.test.ts içinde sınanır.
+type Native = Extract<ProviderId, 'anthropic' | 'openai' | 'google'>;
+const HAPPY: Record<Native, string> = {
   anthropic: anthropicStream('end_turn'),
   openai: openaiStream({ type: 'response.completed', response: {} }),
   google: googleStream('STOP'),
 };
 
 describe('stream', () => {
-  it.each(Object.keys(HAPPY) as ProviderId[])('%s: survives any byte boundary', async (provider) => {
+  it.each(Object.keys(HAPPY) as Native[])('%s: survives any byte boundary', async (provider) => {
     for (const size of [1, 2, 3, 7, 1e6]) {
       const chunks = await collect(provider, fake(new Response(streamOf(HAPPY[provider], size))).fn);
       expect(textOf(chunks)).toBe(TEXT);
@@ -199,7 +201,7 @@ describe('stream', () => {
 
   it('rejects a key that cannot go into a header without calling fetch', async () => {
     const { fn, calls } = fake(json({}));
-    const client = await loadAiClient('openai', 'SECRET anahtarı', fn);
+    const client = await loadAiClient('openai', 'SECRET anahtarı', { fetch: fn });
     expect((await failure(client.listModels(new AbortController().signal))).code).toBe('invalid-key');
     expect(calls).toHaveLength(0);
   });
@@ -213,7 +215,7 @@ describe('stream', () => {
   it('cancels while waiting for more data', async () => {
     const abort = new AbortController();
     const first = sse({ type: 'response.output_text.delta', delta: 'a' });
-    const client = await loadAiClient('openai', KEY, fake(new Response(streamOf(first, 1e6, false))).fn);
+    const client = await loadAiClient('openai', KEY, { fetch: fake(new Response(streamOf(first, 1e6, false))).fn });
     const run = (async () => {
       for await (const chunk of client.stream(REQUEST, abort.signal)) {
         expect(chunk).toEqual({ type: 'text', text: 'a' });
@@ -225,7 +227,7 @@ describe('stream', () => {
 
   it('aborts the request when the consumer stops early', async () => {
     const { fn, calls } = fake(new Response(HAPPY.openai));
-    const client = await loadAiClient('openai', KEY, fn);
+    const client = await loadAiClient('openai', KEY, { fetch: fn });
     for await (const _ of client.stream(REQUEST, new AbortController().signal)) break;
     expect(calls[0]?.init.signal?.aborted).toBe(true);
   });
@@ -259,7 +261,7 @@ describe('stream', () => {
 
 describe('listModels', () => {
   const models = async (provider: ProviderId, fn: typeof fetch) =>
-    (await loadAiClient(provider, `  ${KEY}\n`, fn)).listModels(new AbortController().signal);
+    (await loadAiClient(provider, `  ${KEY}\n`, { fetch: fn })).listModels(new AbortController().signal);
 
   it('anthropic: follows pages, newest first', async () => {
     const { fn, calls } = fake(

@@ -2,12 +2,63 @@
 	admin off
 	persist_config off
 	auto_https off
+	# Aktarma hataları istek ayrıntısıyla günlüğe düşmesin.
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+# NVIDIA tarayıcıdan isteğe izin vermiyor; yalnız iki yolu sabit hedefe aktarılır.
+# Geçit yalnız NVIDIA_RELAY tam olarak "on" ise açıktır; üretimde ayarlanmaz.
+(nvidia) {
+	request_body {
+		max_size 256KB
+	}
+	# NVIDIA_UPSTREAM yalnız testlerde sahte sunucuyu göstermek için değiştirilir.
+	reverse_proxy {$NVIDIA_UPSTREAM:https://integrate.api.nvidia.com} {
+		flush_interval -1
+		header_up Host {upstream_hostport}
+		# Kimlik başlığı ve gövde dışında tarayıcıyı tanıtan hiçbir şey gitmez.
+		header_up User-Agent prompt-typing-relay
+		header_up -Cookie
+		header_up -Referer
+		header_up -Origin
+		header_up -Via
+		header_up -Forwarded
+		header_up -X-*
+		header_up -Sec-*
+		header_up -CF-*
+		header_up -True-Client-IP
+		header_up -Accept-Language
+		header_up -Accept-Encoding
+		header_up -DNT
+		header_up -Priority
+		header_down -Set-Cookie
+		header_down -Alt-Svc
+		# Önbellek başlığını geçidin kendisi koyar.
+		header_down -Cache-Control
+		transport http {
+			compression off
+			dial_timeout 10s
+			response_header_timeout 90s
+			read_timeout 5m
+			write_timeout 30s
+		}
+	}
 }
 :80 {
 	root * /srv
-	encode zstd gzip
+	# Akış sıkıştırılırken bekletilmesin.
+	@pages not path /relay /relay/*
+	encode @pages zstd gzip
 	header {
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://openrouter.ai https://api.groq.com https://api.mistral.ai http://localhost:* http://127.0.0.1:* {$EXTRA_CONNECT_SRC}; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy no-referrer
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
@@ -16,6 +67,46 @@
 	}
 	handle /healthz {
 		respond "ok" 200
+	}
+	@relay path /relay /relay/*
+	handle @relay {
+		header Cache-Control no-store
+		# Başka bir sitenin sayfası bu geçidi kullanamasın.
+		@foreign {
+			header Sec-Fetch-Site *
+			not header Sec-Fetch-Site same-origin
+		}
+		@models {
+			method GET
+			path /relay/nvidia/v1/models
+		}
+		@chat {
+			method POST
+			path /relay/nvidia/v1/chat/completions
+		}
+		@off {
+			path /relay/nvidia /relay/nvidia/*
+			not expression `{env.NVIDIA_RELAY} == "on"`
+		}
+		route {
+			respond @off 404
+			respond @foreign 403
+			handle /relay/status {
+				header Content-Type application/json
+				@on expression `{env.NVIDIA_RELAY} == "on"`
+				respond @on `{"nvidia":true}` 200
+				respond `{"nvidia":false}` 200
+			}
+			handle @models {
+				rewrite * /v1/models?
+				import nvidia
+			}
+			handle @chat {
+				rewrite * /v1/chat/completions?
+				import nvidia
+			}
+			respond 404
+		}
 	}
 	@asset {
 		path /assets/*

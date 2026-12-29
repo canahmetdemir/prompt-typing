@@ -5,7 +5,10 @@
   import type { ScreenProps } from '../../contracts/app.ts';
   import type { Task } from '../../contracts/content.ts';
   import type { Attempt, AttemptVersion } from '../../contracts/data.ts';
-  import { AiCard, aiErrorMessage, ConnectDialog, connectedClient, connectionState, providerName } from '../../connect/index.ts';
+  import {
+    AiCard, aiErrorMessage, ConnectDialog, connectedClient, connectionState, loadRelayStatus, providerName,
+    RelayOffCard, relayOn, textPath,
+  } from '../../connect/index.ts';
   import { pick, uiLang } from '../../i18n/index.ts';
   import { Button, kindLabels, Loading } from '../../ui/index.ts';
   import { messages } from './messages.ts';
@@ -44,7 +47,17 @@
     void keyChanges;
     return connectionState(services);
   });
-  const provider = $derived(connection.status === 'none' ? '' : providerName(connection.provider));
+  const providerId = $derived(connection.status === 'none' ? null : connection.provider);
+  const provider = $derived(providerId ? providerName(providerId) : '');
+  const path = $derived(providerId ? textPath(providerId) : 'direct');
+  const free = $derived(path === 'own');
+  // Kendi sunucusu internet olmadan da yanıt verebilir.
+  const offline = $derived(!online && path !== 'own');
+  const usageUrl = $derived(PROVIDERS.find((p) => p.id === providerId)?.usageUrl);
+  const relay = $derived(path === 'relay' ? relayOn() : true);
+  $effect(() => {
+    if (path === 'relay') void loadRelayStatus();
+  });
 
   onMount(() => {
     void load();
@@ -166,6 +179,13 @@
     dialog = true;
   }
 
+  function forgetKey() {
+    if (!providerId) return;
+    services.keys.forget(providerId);
+    services.settings.update({ ai: null });
+    keyChanges++;
+  }
+
   function connected() {
     keyChanges++;
     phase = { kind: 'idle' };
@@ -224,8 +244,8 @@
 {:else if phase.kind === 'unreadable'}
   <AiCard
     level={1} alarm {copy}
-    title={phase.truncated ? t.cutTitle : aiErrorMessage('bad-response', provider).title}
-    body={phase.truncated ? t.cutBody : t.unreadableBody}
+    title={phase.truncated ? t.cutTitle : aiErrorMessage('bad-response', providerId).title}
+    body={phase.truncated ? t.cutBody({ free }) : t.unreadableBody({ free })}
   >
     {@render rawAnswer()}
     {#snippet actions()}
@@ -234,9 +254,9 @@
       {@render previous()}
     {/snippet}
   </AiCard>
-{:else if phase.kind === 'failed' && online}
+{:else if phase.kind === 'failed' && !offline && relay === true}
   {const code = $derived(phase.code)}
-  {const message = $derived(aiErrorMessage(code, provider, phase.retryAfterMs))}
+  {const message = $derived(aiErrorMessage(code, providerId, phase.retryAfterMs))}
   <AiCard level={1} title={message.title} body={message.body} alarm={code !== 'cancelled'} {copy}>
     {@render rawAnswer()}
     {#snippet actions()}
@@ -244,11 +264,8 @@
         <Button onclick={addKey}>{t.replaceKey}</Button>
       {:else if code === 'model-not-found'}
         <Button href="/settings">{t.openSettings}</Button>
-      {:else if code === 'quota' && connection.status !== 'none'}
-        <Button
-          variant="quiet" target="_blank" rel="noopener noreferrer"
-          href={PROVIDERS.find((p) => p.id === connection.provider)?.usageUrl}
-        >{t.openLimits}</Button>
+      {:else if code === 'quota' && usageUrl}
+        <Button variant="quiet" target="_blank" rel="noopener noreferrer" href={usageUrl}>{t.openLimits}</Button>
       {:else}
         <Button variant="quiet" onclick={ask}>{code === 'cancelled' || code === 'refused' ? t.askAgain : t.retry}</Button>
       {/if}
@@ -261,9 +278,14 @@
     attempt={data.attempt} index={data.index} {review} {saved}
     onask={() => (asking = true)}
   />
-{:else if !online}
-  {const message = $derived(aiErrorMessage('offline', provider))}
+{:else if offline}
+  {const message = $derived(aiErrorMessage('offline'))}
   <AiCard level={1} title={message.title} body={message.body} alarm {copy} actions={previous} />
+{:else if relay === null}
+  <Loading />
+{:else if relay === false}
+  <RelayOffCard level={1} {copy} onchoose={addKey} onforget={forgetKey} />
+  {#if review}<div>{@render previous()}</div>{/if}
 {:else if connection.status === 'none'}
   <AiCard level={1} title={t.askTitle} body={t.askBody} {copy}>
     {#snippet actions()}
@@ -272,15 +294,15 @@
     {/snippet}
   </AiCard>
 {:else if connection.status === 'needs-model'}
-  <AiCard level={1} title={t.modelTitle} body={t.modelBody({ name: provider })} {copy}>
+  <AiCard level={1} title={t.modelTitle} body={t.modelBody({ name: provider, free })} {copy}>
     {#snippet actions()}
       <Button href="/settings">{t.openSettings}</Button>
       {@render previous()}
     {/snippet}
   </AiCard>
 {:else}
-  <AiCard level={1} title={t.askTitle} body={t.askConnected({ name: provider })} {copy}>
-    {#if review}<p>{t.askAgainNote}</p>{/if}
+  <AiCard level={1} title={t.askTitle} body={t.askConnected({ name: provider, path, server: services.settings.current.customServer ?? '' })} {copy}>
+    {#if review}<p>{t.askAgainNote({ free })}</p>{/if}
     {#snippet actions()}
       <Button onclick={ask}>{t.ask({ name: provider })}</Button>
       {@render previous()}

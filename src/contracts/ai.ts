@@ -1,7 +1,9 @@
 import type { Lang } from './base.ts';
 import type { PointKind } from './content.ts';
 
-export type ProviderId = 'anthropic' | 'openai' | 'google';
+/** custom: kullanıcının kendi OpenAI uyumlu sunucusu (vLLM, Ollama, LM Studio); adresi Settings.customServer. */
+export type ProviderId =
+  | 'anthropic' | 'openai' | 'google' | 'nvidia' | 'openrouter' | 'groq' | 'mistral' | 'custom';
 
 export type AiErrorCode =
   | 'invalid-key' | 'no-access' | 'quota' | 'rate-limit' | 'overloaded' | 'model-not-found'
@@ -17,7 +19,7 @@ export type AiChunk = { type: 'text'; text: string } | { type: 'end'; truncated:
 
 export interface AiClient {
   readonly provider: ProviderId;
-  /** Anahtarı da sınar; ücretli istek değildir. Metin üretebilen modeller, yeniden eskiye. */
+  /** Ücretli istek değildir. Anahtarı da sınar; NVIDIA'da liste herkese açık olduğu için sınamaz. Metin üretebilen modeller, yeniden eskiye. */
   listModels(signal: AbortSignal): Promise<readonly AiModel[]>;
   /** Hatalar AiError olarak fırlatılır. Otomatik yeniden deneme yoktur. */
   stream(request: AiRequest, signal: AbortSignal): AsyncIterable<AiChunk>;
