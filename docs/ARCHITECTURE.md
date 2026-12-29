@@ -1,0 +1,131 @@
+# Prompt Typing: mimari
+
+Türlerin tek kaynağı `src/contracts/`, eşiklerin tek kaynağı `src/contracts/limits.ts` dosyasıdır. Bu doküman türleri tekrarlamaz; davranışı ve sınırları tanımlar. Kapsam `PROJECT.md` dosyasındadır.
+
+## 1. Bir bakışta
+
+```
+Tarayıcı
+ ├─ Isınma:  input → engine → surface → özet
+ ├─ Görev:   textarea → domain/compose → sürüm
+ ├─ Depo:    IndexedDB (sonuçlar), localStorage (ayarlar)
+ └─ ai ────────────► api.anthropic.com / api.openai.com / generativelanguage.googleapis.com
+                      (yalnızca kullanıcı düğmeye basınca, kendi anahtarıyla)
+Container: Caddy, yalnızca statik dosya
+```
+
+Sunucumuz hiçbir metni, anahtarı veya sonucu görmez.
+
+## 2. Modüller
+
+| Modül | Görevi | İçe aktarabildiği |
+| :--- | :--- | :--- |
+| `contracts` | Türler ve sabitler | yok |
+| `engine` | Isınma: hizalama, oturum, çözümleme. Saf | `contracts` |
+| `domain` | Görev seçimi, rekorlar, yazma akışı ölçümü. Saf | `contracts`, `engine` |
+| `input` | Tarayıcı olaylarını motor olayına çevirme | `contracts` |
+| `surface` | Isınma metnini ve imleci çizme | `contracts` |
+| `storage` | IndexedDB, bellek deposu, ayarlar, dışa/içe aktarma | `contracts`, `engine` |
+| `content` | Derlenmiş görev kataloğunu yükleme | `contracts` |
+| `ai` | Sağlayıcı uyarlayıcıları, anahtar kasası, yorum istemi ve ayrıştırma | `contracts` |
+| `i18n` | Dil seçimi ve metin sözlükleri | `contracts` |
+| `ui` | Token'lar ve ortak bileşenler | `contracts`, `i18n` |
+| `features/*` | Ekranlar: `home`, `warmup`, `task`, `attempt`, `history`, `settings`, `about` | `app` ve diğer ekranlar dışında hepsi |
+| `app` | Kabuk, yönlendirme, servisler, PWA | hepsi |
+| `scripts/content` | Görev dosyalarını denetleme ve derleme | `contracts`, `engine` |
+
+Modüller birbirini yalnızca `index.ts` üzerinden kullanır. Saf modüllerde `Date`, `performance`, `Math.random`, DOM ve paket kullanımı yoktur; zaman ve rastgelelik parametre olarak gelir. Kuralları `tests/architecture.test.ts` zorlar.
+
+## 3. Isınma
+
+- Akış: `input` olayı → `InputMapper` → `session.apply` → `surface.update`. Aynı görevde, eşzamanlı çalışır; tuş işleyicisinde yerleşim okunmaz.
+- **Hizalama:** Atlanan tek karakter tek hatadır; imleç sonraki doğru karakterle yeniden eşleşir (`RESYNC_RADIUS`). Art arda `MAX_WRONG_RUN` yanlışta yazım durur, silerek devam edilir.
+- **Hücreler** her zaman beklenen karakteri gösterir; yanlış, atlanan ve fazla durumları renk ve biçimle ayrılır, genişliği değiştirmez.
+- **Kompozisyon ve ölü tuş** (ör. `^` + `a` = `â`) tek ekleme sayılır; süre ilk tuştan başlar.
+- **Formüller:** `netWpm = ((C − 1) / 5) / dakika`, `rawWpm = ((|T| + silinen − 1) / 5) / dakika`, basış doğruluğu = doğru basış / bütün basışlar, ritim = harfler arası sürelerin çeyrekler açıklığından 0-100. Kaba saatli tarayıcıda ve dokunmatikte ritim verilmez.
+- **Kelimeler:** `words` hedefteki boşlukla ayrılmış her kelime için en uzun beklemeyi ve hatalı konum sayısını verir. `IKI_MAX_MS` üstü beklemeler kelime beklemesine sayılmaz. İlk kelimenin ilk karakteri ölçülmez.
+- **Rekor:** dil ve girdi türüne göre ayrı. `IneligibleReason` boş değilse sayılmaz. Aynı metin `REPEAT_WINDOW_DAYS` içinde yazıldıysa `repeat-text`.
+- Tuş kaydı yalnızca bellekte durur; depoya `Analysis` yazılır.
+
+## 4. Görev ve sürümler
+
+- Yazma alanı sıradan bir `textarea`'dır; yazım denetimi, yapıştırma ve geri alma açıktır.
+- Her değişiklik önceki ve sonraki değerden tek bir `ComposeEvent.edit` olarak çıkarılır. Metin içeriği izleyiciye verilmez.
+- `ComposeTracker` durak konumlarını sonraki düzenlemelere göre kaydırır; üstü silinen durak düşer. `firstKeyMs` alan görünür olduğunda başlar.
+- Taslak, yazma durduktan sonra ve ekrandan ayrılırken `Attempt.draft` olarak saklanır.
+- "Karşılaştır" taslağı `AttemptVersion` yapar. "Düzelt" son sürümün metniyle yeni taslak açar; ölçümler sürüm başına sıfırdan başlar.
+- En çok `MAX_VERSIONS` sürüm; sınırda düğme kapanır ve nedeni yazılır.
+- **Görev önerisi:** hiç denenmemiş görevlerden, seçili konudan; hepsi denendiyse en eski denenen. Isınma örneği aynı konunun **başka** görevinden seçilir, böylece görevin örneği önceden görülmez.
+
+## 5. Yapay zekâ
+
+### Uçlar
+
+| Sağlayıcı | Model listesi | Metin üretme | Kimlik başlığı |
+| :--- | :--- | :--- | :--- |
+| `anthropic` | `GET /v1/models` | `POST /v1/messages` | `x-api-key`, `anthropic-version`, `anthropic-dangerous-direct-browser-access: true` |
+| `openai` | `GET /v1/models` | `POST /v1/responses` | `Authorization: Bearer` |
+| `google` | `GET /v1beta/models` | `POST /v1beta/models/{id}:streamGenerateContent?alt=sse` | `x-goog-api-key` |
+
+CORS izinleri 29 Aralık 2026'da ön istekle ve geçersiz anahtarlı gerçek istekle doğrulandı. SDK kullanılmaz; `fetch` ve ortak bir SSE okuyucu yeter. `ai` modülü yalnızca gerektiğinde yüklenen ayrı parçadır.
+
+### Kurallar
+
+- Anahtar yalnızca kimlik başlığında gider. Adrese, hataya, günlüğe, `Settings` içine veya dışa aktarmaya yazılmaz. Hata nesneleri istek başlıklarını taşımaz.
+- `fetch` seçenekleri: `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`, `cache: 'no-store'`.
+- `KeyVault`: `tab` → `sessionStorage`, `device` → `localStorage`. Bir sağlayıcının anahtarı aynı anda tek yerde durur. "Tüm veriyi sil" kasayı da boşaltır.
+- Otomatik yeniden deneme yoktur; ücret kullanıcınındır. `429` için `retry-after` gösterilir. İstek her an iptal edilebilir.
+- Model listesinden yalnızca metin üretebilenler gösterilir. Süzgeç emin değilse modeli listede bırakır. Seçili model listede yoksa kullanıcıya yeniden seçtirilir.
+- **Yorum:** modelden `Review` biçiminde JSON istenir; kullanıcının metni sınırlayıcı içinde veri olarak verilir. Ayrıştırılamayan yanıt `bad-response` olur ve ham metin kaybolmadan gösterilir. Uzun veya boş alanlar kırpılır.
+- **Çalıştırma:** kullanıcının prompt'u değiştirilmeden, sistem istemi olmadan gönderilir.
+- **Kopyalama yolu:** aynı değerlendirme istemi, JSON yerine düz yanıt isteyerek panoya kopyalanır.
+- Yanıtlar metin düğümü olarak çizilir; `{@html}` proje genelinde yasaktır.
+
+## 6. Veri
+
+- IndexedDB `prompt-typing`, sürüm `SCHEMA_VERSION`: `warmups` (`finishedAt` dizini), `attempts` (`updatedAt` dizini). Açılamazsa sekme ömürlü bellek deposu ve görünür uyarı.
+- Ayarlar `localStorage` `pt.settings`; anahtarlar `pt.key.<sağlayıcı>`.
+- İçe aktarma her alanı doğrular, bilinmeyen alanı atar, var olan kimliğe dokunmaz.
+- Yayından sonra şema değişirse `migrations.ts` içine saf bir geçiş eklenir.
+
+## 7. İçerik biçimi
+
+`content/tasks/<konu>/<kimlik>.md`: üstte `rev`, `status` (`draft` veya `approved`), `title.<dil>`, `point.<kimlik>.<dil>`; altta `## situation.<dil>` ve `## example.<dil>` bölümleri. Konu klasör adından gelir. Örnekte satır sonu paragraf demektir, kaynakta tek satır yazılır.
+
+Denetim: iki dil de dolu, uzunluk ve nokta sayısı sınırları, benzersiz kimlik, NFC, düz çift tırnak ve kod işareti yok, görünmez karakter yok, ürün veya şirket adı, gerçek alan adı ve anahtar yok. `--release` ayrıca her görevde `approved` ve en az görev sayılarını ister.
+
+## 8. Kabuk
+
+| Yol | Ekran |
+| :--- | :--- |
+| `/` | `home` |
+| `/warmup/:taskId` | `warmup`; `?next=<görev>` |
+| `/task/:taskId` | `task`; `?attempt=<kimlik>` taslağa veya düzeltmeye döner |
+| `/attempt/:id` | `attempt`; `?v=<sürüm sırası>` |
+| `/history`, `/settings`, `/about` | aynı adlı ekran |
+
+`/` dışındaki ekranlar ayrı parçadır. Dil `?lang` → ayar → tarayıcı sırasıyla seçilir. Service worker uygulama dosyalarını önbelleğe alır, sağlayıcı isteklerine karışmaz. Güncelleme yazarken veya yanıt gelirken uygulanmaz.
+
+## 9. Dağıtım ve kalite
+
+- Tek Caddy container'ı, salt okunur dosya sistemi, root olmayan kullanıcı, `/healthz`.
+- CSP: `script-src 'self'`, `connect-src 'self'` ve üç sağlayıcının adresi. Başka dış kaynak yoktur.
+- Her adımda: tür denetimi, lint, birim testleri, içerik denetimi, derleme, paket boyutu. Uçtan uca testler üç tarayıcı motorunda; yapay zekâ istekleri testte sahte yanıtla karşılanır, gerçek anahtar repoya veya CI'a girmez.
+
+## 10. İş paketleri
+
+| Paket | İçerik | Durum |
+| :--- | :--- | :--- |
+| A1 Yazma çekirdeği | `engine`, `input`, `surface`, `domain` | Bitti |
+| A2 Depo ve kabuk | `storage`, `content`, `scripts/content`, `app`, CSP | Bitti |
+| A3 Yapay zekâ katmanı | `ai` | Bitti; gerçek anahtarla denenmedi |
+| A4 Görsel sistem | `ui`: token'lar, ortak bileşenler | Tasarım seçimini bekliyor |
+| A5 Ekranlar | `features/*` | A4'ten sonra |
+| A6 İçerik | 30 görev, iki dil | Can'ın okuması gerekir |
+| A7 Doğrulama | Uçtan uca testler, erişilebilirlik, gerçek anahtarla elle deneme, RAM | A5'ten sonra |
+
+## 11. Henüz bilinmeyenler
+
+- Geçerli anahtarla hiçbir istek denenmedi; akış biçimi ve hata gövdeleri gerçek hesapla doğrulanacak.
+- Safari, Firefox, Windows, Linux ve mobil klavyelerde ısınma girdisi elle denenmedi.
+- Yorumların Türkçe metinde ne kadar yararlı olduğu bilinmiyor; içerik hazır olunca üç sağlayıcıyla örnek üzerinden bakılacak.
