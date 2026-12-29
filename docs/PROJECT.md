@@ -1,6 +1,6 @@
 # Prompt Typing: proje dokümanı
 
-Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçilecek. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
+Durum: 29 Aralık 2026. Ürün yönü onaylandı, görsel yön seçildi, ayrıntılı ekranlar onay bekliyor. Teknik sözleşmeler `ARCHITECTURE.md`, pazar kontrolü `research/market.md` dosyasındadır.
 
 ## 1. Ürün
 
@@ -44,6 +44,8 @@ Kullanıcı gerçek hayattan bir durum alır, prompt'unu yazar ve iyi bir örnek
 | K11 | Tuş zamanları saklanmaz, yalnızca özet sayılar saklanır | Daha az veri, daha az gizlilik riski | Varsayılan |
 | K12 | Örneklerde Türkçe karakter ve olağan noktalama var; düz çift tırnak, kod ve biçim işareti yok | Doğal dil; her klavyede yazılabilir | Varsayılan |
 | K13 | Kod MIT, içerik CC BY 4.0 | Açık vitrin projesi | Varsayılan |
+| K14 | Görsel yön: isteğin her parçası bir renktir, eksik parça kesik çizgiyle görünür; büyük başlıklar ve konu çizimleri eşlik eder | Renk süs değil, geri bildirimin kendisi | Can |
+| K15 | Çizimler görev başına değil, beş konu başınadır | Yeni görev eklemek çizim gerektirmez | Varsayılan |
 
 "Varsayılan" kararlar Can itiraz ederse değişir.
 
@@ -130,9 +132,9 @@ Tasarlanacak durumlar: ilk ziyaret, anahtar yok, anahtar geçersiz, kota veya h�
 | Aşama | Çıktı | Can'ın onayı |
 | :--- | :--- | :--- |
 | 1. Tanım ve mimari | Bu doküman, `ARCHITECTURE.md` | Yön onaylandı |
-| 2. Görsel yön | Tuvalde üç yön | Bekleniyor |
+| 2. Görsel yön | Tuvalde üç yön | Seçildi (K14) |
 | 3. Çekirdek | Motor, depo, içerik denetimi, yapay zekâ katmanı | Gerekmez |
-| 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Gerekli |
+| 4. Ayrıntılı ekranlar | Seçilen yönde bütün ekranlar ve durumlar | Bekleniyor |
 | 5. Arayüz ve içerik | Çalışan ekranlar, 30 görev | Metinler |
 | 6. Doğrulama | Testler, erişilebilirlik, gerçek anahtarlarla deneme, kullanıcı denemesi | localhost sürümü |
 | 7. Yayın | README, push, infra kaydı | Push |
